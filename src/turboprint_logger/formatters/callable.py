@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from turboprint_logger.core.record import Record
+from turboprint_logger.interfaces import Formatter
+from turboprint_logger.utils.std import write_error
+
+__all__ = ("CallableFormatter",)
+
+
+class CallableFormatter(Formatter):
+    def __init__(
+        self,
+        fn: Callable[[Record], str],
+        *,
+        on_error: Callable[[Record, BaseException], str] | None = None,
+    ) -> None:
+        self._fn = fn
+        self._on_error = on_error
+
+    def format(self, record: Record) -> str:
+        try:
+            result = self._fn(record)
+        except Exception as exc:  # noqa: BLE001
+            if self._on_error is not None:
+                try:
+                    return self._on_error(record, exc)
+                except Exception as inner:  # noqa: BLE001
+                    write_error(
+                        f"{type(inner).__name__}[CallableFormatter.on_error]: {inner}\n"
+                    )
+            write_error(f"{type(exc).__name__}[CallableFormatter]: {exc}\n")
+            return f"<formatter_error: {type(exc).__name__}: {exc}>"
+        return result

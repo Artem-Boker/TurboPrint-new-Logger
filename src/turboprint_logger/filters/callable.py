@@ -1,0 +1,34 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Literal
+
+from turboprint_logger.core.record import Record
+from turboprint_logger.interfaces import Filter
+from turboprint_logger.utils.std import write_error
+
+__all__ = ("CallableFilter",)
+
+_ErrorMode = Literal["pass", "drop", "raise"]
+
+
+class CallableFilter(Filter):
+    def __init__(
+        self,
+        fn: Callable[[Record], bool],
+        *,
+        on_error: _ErrorMode = "pass",
+    ) -> None:
+        self._fn = fn
+        self._on_error = on_error
+
+    def filter(self, record: Record) -> bool:
+        try:
+            result = self._fn(record)
+        except Exception as exc:
+            if self._on_error == "raise":
+                raise
+            write_error(f"{type(exc).__name__}[CallableFilter]: {exc}\n")
+            return self._on_error == "pass"
+
+        return bool(result)

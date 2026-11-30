@@ -1,0 +1,151 @@
+[build-system]
+requires = ["uv-build>=0.13.10"]
+build-backend = "uv_build"
+
+[project.urls]
+Homepage = "https://github.com/Artem-Boker/TurboPrint-logger"
+Repository = "https://github.com/Artem-Boker/TurboPrint-logger.git"
+
+[project]
+name = "TurboPrint-logger"
+version = "0.4.1"
+description = "This is your favorite logger"
+authors = [{ name = "Artem-Boker" }]
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14"
+dependencies = [
+    "colorama>=0.4.6",
+    "emoji>=2.16.0",
+]
+
+[project.optional-dependencies]
+json = ["ujson>=6.1.0", "msgspec>=0.23.0", "orjson>=3.13.0"]
+config = ["pyyaml>=6.0.4"]
+all = ["turboprint-logger[json,config]>=0.4.1"]
+
+[dependency-groups]
+builds = ["uv-build>=0.13.10"]
+dev = [
+    "nox>=2026.10.20",
+    "nox-uv>=0.8.2",
+    "pytest>=9.2.0",
+]
+docs = ["sphinx>=9.2.0"]
+formats = ["ruff>=0.17.6"]
+lints = ["ruff>=0.17.6", "ty>=0.0.113"]
+security = ["bandit>=1.9.4", "detect-secrets>=1.5.0", "pip-audit>=2.10.1"]
+tests = [
+    "pytest>=9.2.0",
+    "pytest-emoji>=0.2.0",
+    "pytest-instafail>=0.5.0",
+    "pytest-mock>=3.17.0",
+    "pytest-random-order>=1.2.0",
+    "pytest-sugar>=1.1.1",
+    "pytest-timeout>=2.4.0",
+]
+types = ["types-colorama>=0.4.15.20260508"]
+
+[tool.ruff]
+line-length = 88
+include = ["noxfile.py", "src/**/*.py", "tests/**/*.py"]
+
+[tool.ruff.lint]
+select = [
+    "F",    # pyflakes
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "C",    # McCabe complexity
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "A",    # flake8-builtins
+    "UP",   # pyupgrade
+    "YTT",  # flake8-2020
+    "ANN",  # flake8-annotations (optional)
+    "S",    # flake8-bandit (partial security)
+    "BLE",  # flake8-blind-except
+    "FBT",  # flake8-boolean-trap
+    "C4",   # flake8-comprehensions
+    "DTZ",  # flake8-datetimez
+    "T10",  # flake8-debugger
+    "EM",   # flake8-errmsg
+    "EXE",  # flake8-executable
+    "ISC",  # flake8-implicit-str-concat
+    "ICN",  # flake8-import-conventions
+    "G",    # flake8-logging-format
+    "PIE",  # flake8-pie
+    "T20",  # flake8-print
+    "PYI",  # flake8-pyi
+    "PT",   # flake8-pytest-style
+    "Q",    # flake8-quotes
+    "RSE",  # flake8-raise
+    "RET",  # flake8-return
+    "SIM",  # flake8-simplify
+    "TID",  # flake8-tidy-imports
+    "ARG",  # flake8-unused-arguments
+    "PTH",  # flake8-use-pathlib
+    "ERA",  # eradicate (removing commented out code)
+    "PD",   # pandas-vet
+    "PGH",  # pygrep-hooks
+    "PL",   # pylint (partially)
+    "TRY",  # tryceratops
+    "FLY",  # flynt
+    "NPY",  # NumPy-specific rules
+    "PERF", # Perflint
+    "RUF",  # Ruff-specific rules
+]
+ignore = [
+    "ANN002", # *args
+    "ANN003", # **kwargs
+]
+
+[tool.ruff.lint.isort]
+force-single-line = false
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "ANN",     # annotations
+    "S101",    # assert
+    "T20",     # print
+    "PLR2004", # magic numbers
+    "PT009",   # unittest-style
+    "PLC0415", # local imports are acceptable in tests
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+[tool.ty.src]
+respect-ignore-files = true
+include = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = [
+    "-v",               # подробный вывод
+    "--strict-markers", # строгая проверка маркеров
+    "--tb=short",       # короткий трейсбек
+    # "--emoji",          # используем emoji
+    # "--random-order",   # случайный порядок тестов (pytest-random-order)
+]
+markers = [
+    "slow: тесты, требующие много времени",
+    "integration: тесты, использующие внешние сервисы или БД",
+    "benchmark: тесты производительности (pytest-benchmark)",
+    "profile: тесты для профилирования (pytest-profiling)",
+]
+
+[tool.git-changelog]
+convention = "conventional"
+template = "keepachangelog"
+bump = "auto"
+in-place = false
+output = "CHANGELOG.md"
+sections = ["feat", "fix", "perf", "refactor", "build", "deps"]
+provider = "github"
+include-all = false
+versioning = "semver"

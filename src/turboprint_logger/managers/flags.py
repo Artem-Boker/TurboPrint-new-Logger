@@ -1,117 +1,104 @@
-from collections.abc import Generator
+from __future__ import annotations
+
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import RLock
-from typing import Any
 
+from turboprint_logger.exceptions.managers import ItemNotFoundError
 from turboprint_logger.managers._mixins import TemporaryMixin
+from turboprint_logger.utils.normalizers import normalize_flag_key
+
+__all__ = ("FlagsManager",)
 
 
-class FlagsManager(TemporaryMixin[dict]):
-    """ContextVar-backed named boolean flags with lazy registration.
+class FlagsManager(TemporaryMixin[dict[str, bool]]):
+    __slots__ = ("_defaults", "_lock", "var")
 
-    ``get(name)`` при отсутствии флага регистрирует его c ``default``
-    (по умолчанию ``False``) и возвращает ``default``. Хранение —
-    copy-on-write ``dict`` в ``ContextVar``: изоляция между потоками и
-    asyncio-задачами.
-    """  # noqa: RUF002
-
-    __slots__ = ("_defaults", "_lock", "_var")
-
-    def __init__(self, /, **defaults: bool) -> None:
+    def __init__(self, **defaults: bool) -> None:
         self._lock = RLock()
-        self._defaults: dict[str, bool] = {str(k): bool(v) for k, v in defaults.items()}
+        self._defaults: dict[str, bool] = {
+            normalize_flag_key(key): bool(value) for key, value in defaults.items()
+        }
         self._var: ContextVar[dict[str, bool]] = ContextVar(
-            f"turboprint_flags_{id(self)}",
-            default=self._defaults,
+            f"turboprint_flags_{id(self)}", default=self._defaults
         )
 
-    # ----- reading -----------------------------------------------------
-    def get(self, name: str, default: bool | None = None) -> bool:  # noqa: FBT001
+    def get(self) -> dict[str, bool]:
+        return self._var.get().copy()
+
+    def clear(self) -> None:
+        self._var.set(self._defaults)
+
+    def update(self, **flags: bool) -> None:
         current = self._var.get()
-        if name in current:
-            return current[name]
-        value = self._defaults.get(name, False) if default is None else bool(default)
-        # ленивая регистрация: флаг попадает в словарь c default-значением
-        self._var.set({**current, name: value})
-        return value
+        self._var.set(
+            {
+                **current,
+                **{
+                    normalize_flag_key(key): bool(value) for key, value in flags.items()
+                },
+            }
+        )
 
-    def is_enabled(self, name: str, default: bool | None = None) -> bool:  # noqa: FBT001
-        return self.get(name, default)
-
-    def items(self) -> dict[str, bool]:
-        return dict(self._var.get())
+    def values(self) -> list[bool]:
+        return list(self._var.get().values())
 
     def keys(self) -> list[str]:
         return list(self._var.get().keys())
 
-    # ----- writing -----------------------------------------------------
-    def set(self, name: str, value: bool = True) -> None:  # noqa: FBT001, FBT002
+    def items(self) -> list[tuple[str, bool]]:
+        return list(self._var.get().items())
+
+    def is_enabled(self, name: str, default: bool | None = None) -> bool:  # noqa: FBT001
         current = self._var.get()
-        self._var.set({**current, name: bool(value)})
+        if name in current:
+            return current[name]
+        return self._defaults.get(name, False) if default is None else bool(default)
 
-    def update(self, **flags: bool) -> None:
-        if not flags:
-            return
-        current = self._var.get()
-        self._var.set({**current, **{k: bool(v) for k, v in flags.items()}})
-
-    def register(self, name: str, default: bool = False) -> None:  # noqa: FBT001, FBT002
-        """Пред-регистрация дефолта без записи в текущий контекст."""
-        with self._lock:
-            self._defaults.setdefault(name, bool(default))
-
-    def remove(self, name: str) -> None:
-        current = self._var.get()
-        if name not in current:
-            return
-        new = dict(current)
-        del new[name]
-        self._var.set(new)
-
-    def clear(self) -> None:
-        self._var.set({})
-
-    # ----- dunder ------------------------------------------------------
     def __contains__(self, name: str) -> bool:
         return name in self._var.get()
 
-    def __getitem__(self, name: str) -> bool:
-        return self.get(name)
+    def __iter__(self) -> Iterator[tuple[str, bool]]:
+        return iter(list(self._var.get().items()))
 
-    def __len__(self) -> int:
-        return len(self._var.get())
+    def __getitem__(self, key: str) -> bool:
+        key = normalize_flag_key(key)
+        return self._var.get()[key]
 
-    def __bool__(self) -> bool:
-        return bool(self._var.get())
-
-    def __str__(self) -> str:
-        return self.__class__.__name__
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__name__}(flags={self._var.get()!r})"
-
-    # ----- temporary ---------------------------------------------------
-    @contextmanager
-    def temporary(
-        self,
-        *names: str,
-        replace: bool = False,
-        **flags: bool,
-    ) -> Generator[None, Any]:
-        """``temporary("dbg")`` → +dbg=True; ``temporary(dbg=True)`` → merge;
-        ``temporary(dbg=True, replace=True)`` → заменить весь набор."""
+    def __delitem__(self, key: str) -> None:
+        key = normalize_flag_key(key)
         current = self._var.get()
+        if key not in current:
+            raise ItemNotFoundError(key)
+        del current[key]
+        self._var.set(current)
+
+    def __setitem__(self, key: str, value: bool) -> None:
+        key = normalize_flag_key(key)
+        current = self._var.get()
+        self._var.set({**current, key: value})
+
+    @contextmanager
+    def temporary(self, *, replace: bool = False, **items: bool):  # noqa: ANN201
         if replace:
-            new = {str(k): bool(v) for k, v in flags.items()}
+            new = {normalize_flag_key(key): bool(value) for key, value in items.items()}
         else:
+            current = self._var.get()
             new = {
                 **current,
-                **dict.fromkeys(names, True),
-                **{k: bool(v) for k, v in flags.items()},
+                **{
+                    normalize_flag_key(key): bool(value) for key, value in items.items()
+                },
             }
         token = self._var.set(new)
         try:
             yield
         finally:
             self._var.reset(token)
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+    def __repr__(self) -> str:
+        return f"{self.__class__.__name__}(flags={self.keys()})"

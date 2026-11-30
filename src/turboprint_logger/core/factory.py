@@ -1,5 +1,3 @@
-"""Thread-safe logger registry."""
-
 from __future__ import annotations
 
 from itertools import count
@@ -9,7 +7,9 @@ from typing import TYPE_CHECKING
 from turboprint_logger.core.config import Config
 from turboprint_logger.core.logger import Logger
 from turboprint_logger.core.state import LoggerState, apply_config
-from turboprint_logger.managers.items import ContextManager, TagsManager
+from turboprint_logger.managers.context import ContextManager
+from turboprint_logger.managers.flags import FlagsManager
+from turboprint_logger.managers.tags import TagsManager
 from turboprint_logger.utils.normalizers import normalize_logger_name
 
 if TYPE_CHECKING:
@@ -57,6 +57,7 @@ class LoggerFactory:
         self,
         parent: Logger,
         tags: tuple[str, ...],
+        flags: dict[str, bool],
         context: dict[str, object],
     ) -> Logger:
         """Create a sibling of ``parent`` with merged tags/context.
@@ -78,6 +79,7 @@ class LoggerFactory:
                 **{**parent_state.context.get(), **context},
             ),
             tags=TagsManager(*{*parent_state.tags.get(), *tags}),
+            flags=FlagsManager(**{**parent_state.flags.get(), **flags}),
             # Разделяемые менеджеры:
             filters=parent_state.filters,
             handlers=parent_state.handlers,

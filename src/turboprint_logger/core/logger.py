@@ -1,5 +1,3 @@
-"""Thin public facade — delegates to LoggerPipeline and LoggerFactory."""
-
 from __future__ import annotations
 
 from contextlib import suppress
@@ -15,16 +13,16 @@ if TYPE_CHECKING:
     from turboprint_logger.core.container import Container
     from turboprint_logger.core.factory import LoggerFactory
     from turboprint_logger.core.state import LoggerState
-    from turboprint_logger.managers.items import (
-        ContextManager,
-        FiltersManager,
-        HandlersManager,
-        ProcessorsManager,
-        TagsManager,
-    )
-    from turboprint_logger.managers.metrics import MetricsManager
-    from turboprint_logger.managers.only import FormatterManager, LevelManager
+    from turboprint_logger.managers import MetricsManager
+    from turboprint_logger.managers.context import ContextManager
+    from turboprint_logger.managers.filters import FiltersManager
+    from turboprint_logger.managers.flags import FlagsManager
+    from turboprint_logger.managers.formatter import FormatterManager
+    from turboprint_logger.managers.handlers import HandlersManager
+    from turboprint_logger.managers.level import LevelManager
+    from turboprint_logger.managers.processors import ProcessorsManager
     from turboprint_logger.managers.status import StatusManager
+    from turboprint_logger.managers.tags import TagsManager
 
 __all__ = ("Logger",)
 
@@ -245,8 +243,10 @@ class Logger:
         child_name = f"{self._state.name}.{suffix.strip('.')}"
         return self._factory.get(child_name)
 
-    def bind(self, *tags: str, **context: object) -> Logger:
-        return self._factory.spawn_bound(self, tags, context)
+    def bind(
+        self, *, tags: tuple[str], flags: dict[str, bool], context: dict[str, Any]
+    ) -> Logger:
+        return self._factory.spawn_bound(self, tags, flags, context)
 
     def configure(self, config: Config) -> None:
         """Apply ``config`` and close handlers that were removed."""
@@ -297,6 +297,10 @@ class Logger:
     @property
     def tags(self) -> TagsManager:
         return self._state.tags
+
+    @property
+    def flags(self) -> FlagsManager:
+        return self._state.flags
 
     @property
     def filters(self) -> FiltersManager:

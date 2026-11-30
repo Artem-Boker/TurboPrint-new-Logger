@@ -1,5 +1,3 @@
-"""Record-building and processing pipeline, decoupled from the facade."""
-
 from __future__ import annotations
 
 import sys

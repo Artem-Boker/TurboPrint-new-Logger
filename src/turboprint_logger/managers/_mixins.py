@@ -1,18 +1,19 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from threading import Lock, RLock, local
-from typing import Generic, TypeVar
+from typing import TypeVar
 
 from turboprint_logger.exceptions.managers import TemporaryMixinError
 from turboprint_logger.utils.normalizers import normalize_context_key
 
-__all__ = ("TemporaryMixin",)
+__all__ = ("CollectionMixin", "ItemMixin", "TemporaryMixin")
 T = TypeVar("T")
 _MISSING = object()
 
 
-class TemporaryMixin(Generic[T]):
+class TemporaryMixin[T]:
     _lock: Lock | RLock
     _thread_local: local
 
@@ -85,3 +86,87 @@ class TemporaryMixin(Generic[T]):
                     self._item = self._thread_local.stack.pop()
                 else:
                     self._items = self._thread_local.stack.pop()
+
+
+class CollectionMixin(TemporaryMixin[T]):
+    __slots__ = ("_items", "_lock", "_thread_local")
+    _items: list[T]
+
+    def __init__(self, *items: T) -> None:
+        self._lock = RLock()
+        self._items = list(items)
+        self._thread_local = local()
+
+    def get(self) -> tuple[T, ...]:
+        with self._lock:
+            return tuple(self._items)
+
+    def add(self, *items: T) -> None:
+        with self._lock:
+            self._items.extend(items)
+
+    def remove(self, item: T) -> bool:
+        try:
+            with self._lock:
+                self._items.remove(item)
+        except ValueError:
+            return False
+        return True
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._items)
+
+    def __iter__(self) -> Iterator[T]:
+        with self._lock:
+            return iter(self._items.copy())
+
+    def __getitem__(self, index: int) -> T:
+        with self._lock:
+            return list(self._items)[index]
+
+    def __contains__(self, item: T) -> bool:
+        with self._lock:
+            return item in self._items
+
+    def __reversed__(self) -> Iterator[T]:
+        with self._lock:
+            return iter(self._items[::-1])
+
+    def __bool__(self) -> bool:
+        with self._lock:
+            return bool(self._items)
+
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}(count={len(self._items)})"
+
+    def __repr__(self) -> str:
+        return f"{self.__class__.__name__}(items={self._items!r})"
+
+
+class ItemMixin(TemporaryMixin[T]):
+    __slots__ = ("_item", "_lock", "_thread_local")
+    default: T
+
+    def __init__(self, item: T | None = None) -> None:
+        self._lock = RLock()
+        self._item = item if item is not None else self.default
+        self._thread_local = local()
+
+    def get(self) -> T:
+        with self._lock:
+            return self._item  # pyright: ignore[reportReturnType]
+
+    def set(self, item: T) -> None:
+        with self._lock:
+            self._item = item
+
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}(item={self._item!s})"
+
+    def __repr__(self) -> str:
+        return f"{self.__class__.__name__}(item={self._item!r})"

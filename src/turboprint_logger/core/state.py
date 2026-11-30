@@ -1,5 +1,3 @@
-"""Flattened logger state — single dataclass instead of instance attributes."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -8,16 +6,16 @@ from typing import TYPE_CHECKING
 from turboprint_logger.core.config import Config
 from turboprint_logger.core.levels import Level, LevelType
 from turboprint_logger.exceptions.core import InvalidLevelError, InvalidLevelTypeError
-from turboprint_logger.managers.items import (
-    ContextManager,
-    FiltersManager,
-    HandlersManager,
-    ProcessorsManager,
-    TagsManager,
-)
-from turboprint_logger.managers.metrics import MetricsManager
-from turboprint_logger.managers.only import FormatterManager, LevelManager
+from turboprint_logger.managers import MetricsManager
+from turboprint_logger.managers.context import ContextManager
+from turboprint_logger.managers.filters import FiltersManager
+from turboprint_logger.managers.flags import FlagsManager
+from turboprint_logger.managers.formatter import FormatterManager
+from turboprint_logger.managers.handlers import HandlersManager
+from turboprint_logger.managers.level import LevelManager
+from turboprint_logger.managers.processors import ProcessorsManager
 from turboprint_logger.managers.status import StatusManager
+from turboprint_logger.managers.tags import TagsManager
 
 if TYPE_CHECKING:
     from turboprint_logger.core.container import Container
@@ -66,6 +64,7 @@ class LoggerState:
 
     context: ContextManager = field(default_factory=ContextManager)
     tags: TagsManager = field(default_factory=TagsManager)
+    flags: FlagsManager = field(default_factory=FlagsManager)
     filters: FiltersManager = field(default_factory=FiltersManager)
     handlers: HandlersManager = field(default_factory=HandlersManager)
     processors: ProcessorsManager = field(default_factory=ProcessorsManager)
@@ -82,7 +81,7 @@ class LoggerState:
         )
 
 
-def apply_config(state: LoggerState, config: Config) -> None:
+def apply_config(state: LoggerState, config: Config) -> None:  # noqa: C901
     """Apply a :class:`Config` to a :class:`LoggerState` in place.
 
     ``None`` in ``Config`` means "do not touch" — используется фабрикой,
@@ -115,6 +114,10 @@ def apply_config(state: LoggerState, config: Config) -> None:
     if config.tags is not None:
         state.tags.clear()
         state.tags.add(*config.tags)
+
+    if config.flags is not None:
+        state.flags.clear()
+        state.flags.update(**config.flags)
 
     # ``Config.status`` — мастер-переключатель логгера
     # (StatusManager.logger), a не весь StatusManager.

@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+__all__ = ()
 from sys import stderr as default_error
 from typing import TextIO
 

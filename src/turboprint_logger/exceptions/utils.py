@@ -27,3 +27,7 @@ class InvalidLevelNameError(NormalizerException):
 
 class InvalidLoggerNameError(NormalizerException):
     """Raised when the logger name is invalid"""
+
+
+class InvalidFlagKeyError(NormalizerException):
+    """Raised when the flag key is invalid"""

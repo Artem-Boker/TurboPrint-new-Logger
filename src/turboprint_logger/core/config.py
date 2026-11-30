@@ -21,3 +21,4 @@ class Config:
     status: bool | None = None
     context: dict[str, Any] | None = None
     tags: set[str] | None = None
+    flags: dict[str, bool] | None = None

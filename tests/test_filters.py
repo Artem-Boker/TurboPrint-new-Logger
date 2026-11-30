@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from turboprint_logger import LevelType
 from turboprint_logger.core.levels import Level
 from turboprint_logger.core.record import Record
 from turboprint_logger.filters import (
@@ -219,14 +220,14 @@ class _StubLogger:
 
 def _make_record(
     message: str = "msg",
-    level: Level = Level.INFO,
+    level: LevelType = Level.INFO,
     when: float = 1000.0,
     **context: object,
 ) -> Record:
     return Record(
         message=message,
         level=level,
-        logger=_StubLogger(),
+        logger=_StubLogger(),  # ty: ignore[invalid-argument-type] # pyright: ignore[reportArgumentType]
         sequence_id=1,
         logger_id=1,
         file="app.py",

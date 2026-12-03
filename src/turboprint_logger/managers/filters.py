@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from src.turboprint_logger.managers._mixins import CollectionMixin
 from turboprint_logger.interfaces import Filter
+from turboprint_logger.managers._mixins import CollectionMixin
 
 __all__ = ("FiltersManager",)
 

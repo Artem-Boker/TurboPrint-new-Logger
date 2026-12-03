@@ -58,7 +58,6 @@ class LevelType:
             )
         else:
             self._raw_emoji = None
-
         if self._raw_emoji:
             _text_type = emojize(self._raw_emoji, variant="text_type", language="alias")
             _emoji_type = emojize(
@@ -232,6 +231,6 @@ class Level(metaclass=LevelMeta):
             if level is None or level not in cls._custom_levels:
                 return False
             cls._custom_levels.remove(level)
-            del cls._levels_by_name[level.name]
-            del cls._levels_by_value[level.value]
+            cls._levels_by_name.pop(level.name)
+            cls._levels_by_value.pop(level.value)
             return True

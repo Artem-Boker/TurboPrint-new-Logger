@@ -7,5 +7,7 @@ __all__ = ("PlainFormatter",)
 
 
 class PlainFormatter(Formatter):
+    __slots__ = ()
+
     def format(self, record: Record) -> str:
         return record.message

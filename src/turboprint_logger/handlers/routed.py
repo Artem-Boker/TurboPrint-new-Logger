@@ -10,6 +10,8 @@ __all__ = ("RoutedHandler",)
 
 
 class RoutedHandler(Handler):
+    __slots__ = ("default", "routes")
+
     def __init__(
         self,
         routes: Iterable[tuple[Callable[[Record], bool], Handler]],

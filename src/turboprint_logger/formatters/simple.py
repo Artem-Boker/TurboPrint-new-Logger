@@ -31,12 +31,15 @@ class FormatDict(TypedDict):
     logger_id: int
     context: dict[str, Any]
     tags: set[str]
+    flags: dict[str, bool]
     file: str
     function: str
     line: int
 
 
 class SimpleFormatter(Formatter):
+    __slots__ = ("colored", "date_format", "template", "time_format")
+
     def __init__(
         self,
         template: str = "[${date} ${time}] ${logger_name} | ${level_name}: ${message}",
@@ -81,6 +84,7 @@ class SimpleFormatter(Formatter):
             logger_id=record.logger_id,
             context=record.context,
             tags=record.tags,
+            flags=record.flags,
             file=record.file,
             function=record.function,
             line=record.line,

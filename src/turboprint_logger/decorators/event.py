@@ -15,10 +15,19 @@ from turboprint_logger.utils.reserved import filter_reserved
 
 __all__ = ("event",)
 
-_STACKLEVEL = 3
-
 
 class EventDecorator:
+    __slots__ = (
+        "arg_parser",
+        "default_context",
+        "entry_message",
+        "error_level",
+        "exc_message",
+        "exit_message",
+        "level",
+        "logger",
+    )
+
     def __init__(  # noqa: PLR0913
         self,
         logger: str | Logger | None = None,
@@ -43,6 +52,18 @@ class EventDecorator:
         self.exit_message = Template(exit_message)
         self.exc_message = Template(exc_message)
         self.default_context = default_context
+
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}(level={self.level})"
+
+    def __repr__(self) -> str:
+        return (
+            f"{self.__class__.__name__}("
+            f"logger={self.logger!r}, "
+            f"level={self.level}, "
+            f"error_level={self.error_level}, "
+            f"default_context={self.default_context!r})"
+        )
 
     def _build_entry_extra(
         self,
@@ -104,8 +125,7 @@ class EventDecorator:
                 self.logger.log(
                     self.level,
                     self.entry_message.safe_substitute(**entry_extra),
-                    extra=entry_extra,
-                    stacklevel=_STACKLEVEL,
+                    context=entry_extra,
                 )
                 start_time = perf_counter()
                 try:
@@ -116,8 +136,7 @@ class EventDecorator:
                     self.logger.log(
                         self.error_level,
                         self.exc_message.safe_substitute(**exc_extra),
-                        extra=exc_extra,
-                        stacklevel=_STACKLEVEL,
+                        context=exc_extra,
                     )
                     raise
                 duration = perf_counter() - start_time
@@ -125,8 +144,7 @@ class EventDecorator:
                 self.logger.log(
                     self.level,
                     self.exit_message.safe_substitute(**exit_extra),
-                    extra=exit_extra,
-                    stacklevel=_STACKLEVEL,
+                    context=exit_extra,
                 )
                 return result
 
@@ -138,8 +156,7 @@ class EventDecorator:
             self.logger.log(
                 self.level,
                 self.entry_message.safe_substitute(**entry_extra),
-                extra=entry_extra,
-                stacklevel=_STACKLEVEL,
+                context=entry_extra,
             )
             start_time = perf_counter()
             try:
@@ -150,8 +167,7 @@ class EventDecorator:
                 self.logger.log(
                     self.error_level,
                     self.exc_message.safe_substitute(**exc_extra),
-                    extra=exc_extra,
-                    stacklevel=_STACKLEVEL,
+                    context=exc_extra,
                 )
                 raise
             duration = perf_counter() - start_time
@@ -159,8 +175,7 @@ class EventDecorator:
             self.logger.log(
                 self.level,
                 self.exit_message.safe_substitute(**exit_extra),
-                extra=exit_extra,
-                stacklevel=_STACKLEVEL,
+                context=exit_extra,
             )
             return result
 

@@ -13,6 +13,8 @@ _FIELDS = Literal["message", "level_name", "logger_name", "file", "function", "l
 
 
 class RegexFilter(Filter):
+    __slots__ = ("field", "ignorecase", "regex")
+
     def __init__(
         self,
         pattern: str | Pattern,

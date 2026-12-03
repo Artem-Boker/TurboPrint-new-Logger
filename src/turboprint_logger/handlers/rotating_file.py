@@ -19,6 +19,15 @@ __all__ = ("RotatingFileHandler",)
 
 
 class RotatingFileHandler(FileHandler):
+    __slots__ = (
+        "_current_size",
+        "_line_count",
+        "backup_count",
+        "compress",
+        "max_bytes",
+        "max_lines",
+    )
+
     def __init__(  # noqa: PLR0913
         self,
         file_path: str | Path,

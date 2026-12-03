@@ -11,10 +11,10 @@ from turboprint_logger.decorators._callables import FuncT
 
 __all__ = ("deprecated",)
 
-_STACKLEVEL = 3
-
 
 class DeprecatedDecorator:
+    __slots__ = ("level", "logger", "message")
+
     def __init__(
         self,
         message: str = "The ${function} function has been deprecated and will be removed in a future release.",  # noqa: E501
@@ -29,15 +29,24 @@ class DeprecatedDecorator:
         self.message = Template(message)
         self.level = level
 
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}(level={self.level})"
+
+    def __repr__(self) -> str:
+        return (
+            f"{self.__class__.__name__}("
+            f"logger={self.logger!r}, "
+            f"message={self.message!r}, "
+            f"level={self.level!r})"
+        )
+
     def __call__(self, func: FuncT) -> FuncT:
         if iscoroutinefunction(func):
 
             @wraps(func)
             async def async_wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
                 self.logger.log(
-                    self.level,
-                    self.message.safe_substitute(function=func.__name__),
-                    stacklevel=_STACKLEVEL,
+                    self.level, self.message.safe_substitute(function=func.__name__)
                 )
                 return await func(*args, **kwargs)
 
@@ -46,9 +55,7 @@ class DeprecatedDecorator:
         @wraps(func)
         def wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
             self.logger.log(
-                self.level,
-                self.message.safe_substitute(function=func.__name__),
-                stacklevel=_STACKLEVEL,
+                self.level, self.message.safe_substitute(function=func.__name__)
             )
             return func(*args, **kwargs)
 

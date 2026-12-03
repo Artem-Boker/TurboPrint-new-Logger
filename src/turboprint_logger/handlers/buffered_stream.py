@@ -19,6 +19,16 @@ __all__ = ("BufferedStreamHandler",)
 
 class BufferedStreamHandler(Handler):
     # Публичный конструктор: позиционные параметры — часть заявленного API.
+    __slots__ = (
+        "_closed",
+        "_lock",
+        "_timer",
+        "buffer",
+        "buffer_size",
+        "flush_interval",
+        "stream",
+    )
+
     def __init__(  # noqa: PLR0913, PLR0917
         self,
         stream: TextIO = default_output,

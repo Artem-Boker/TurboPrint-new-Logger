@@ -10,6 +10,8 @@ __all__ = ("SamplingFilter",)
 
 
 class SamplingFilter(Filter):
+    __slots__ = ("rate",)
+
     def __init__(self, rate: float) -> None:
         if 0 > rate > 1:
             msg = f"Invalid sampling rate: {rate}"

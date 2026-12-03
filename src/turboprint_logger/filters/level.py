@@ -8,6 +8,8 @@ __all__ = ("LevelFilter",)
 
 
 class LevelFilter(Filter):
+    __slots__ = ("allowed_levels", "level", "max_level")
+
     def __init__(
         self,
         level: LevelType | None = None,

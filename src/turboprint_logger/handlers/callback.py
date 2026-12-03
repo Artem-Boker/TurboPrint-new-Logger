@@ -10,6 +10,8 @@ __all__ = ("CallbackHandler",)
 
 
 class CallbackHandler(Handler):
+    __slots__ = ("_callback", "_on_close")
+
     def __init__(
         self,
         callback: Callable[[Record], None],

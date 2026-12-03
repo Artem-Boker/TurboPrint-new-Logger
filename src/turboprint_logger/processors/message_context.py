@@ -9,6 +9,8 @@ __all__ = ("MessageContextProcessor",)
 
 
 class MessageContextProcessor(Processor):
+    __slots__ = ("context",)
+
     def __init__(self, **context) -> None:
         self.context = context
 

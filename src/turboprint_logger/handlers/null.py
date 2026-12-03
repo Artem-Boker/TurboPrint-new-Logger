@@ -8,6 +8,8 @@ __all__ = ("NullHandler",)
 
 
 class NullHandler(Handler):
+    __slots__ = ()
+
     def __init__(
         self,
         *,

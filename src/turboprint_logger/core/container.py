@@ -5,11 +5,10 @@ from dataclasses import replace as dataclass_replace
 from threading import Lock, RLock
 from typing import TYPE_CHECKING, ClassVar
 
-from turboprint_logger import formatters
 from turboprint_logger.core.config import Config
-from turboprint_logger.core.factory import LoggerFactory
 from turboprint_logger.core.levels import Level, LevelType
 from turboprint_logger.exceptions.core import ContainerInstantiationError
+from turboprint_logger.formatters import SimpleFormatter
 from turboprint_logger.handlers.stream import StreamHandler
 from turboprint_logger.managers.collections import DefaultManager, GlobalManager
 from turboprint_logger.utils.normalizers import (
@@ -19,7 +18,7 @@ from turboprint_logger.utils.normalizers import (
 
 if TYPE_CHECKING:
     from turboprint_logger.core.logger import Logger
-    from turboprint_logger.core.state import LoggerState
+    from turboprint_logger.core.logger._typing import LoggerManagersState
 
 __all__ = ("Container", "get_default_container")
 
@@ -45,7 +44,6 @@ class Container:
         self._container_lock: RLock
         self._root_logger: Logger | None
         self._loggers: dict[str, Logger]
-        self._factory: LoggerFactory
         self._name: str
         self._prefix_configs: dict[str, Config]
         self.globals: GlobalManager
@@ -63,7 +61,6 @@ class Container:
         self._container_lock = RLock()
         self._root_logger = None
         self._loggers = {}
-        self._factory = LoggerFactory(self)
         self._name = name
         self._prefix_configs = {}
         self.globals = GlobalManager()
@@ -81,6 +78,25 @@ class Container:
                 cls._containers[name] = container
                 return container
             return cls._containers[name]
+
+    def get_logger(self, name: str, config: Config | None = None) -> Logger:
+        name = normalize_logger_name(name)
+        with self._container_lock:
+            if name in self._loggers:
+                return self._loggers[name]
+            config = config or self._resolve_config_for(name) or Config()
+            config = self._normalize_for_defaults(config)
+            logger = Logger.get_logger(name, config, container=self)
+            self._loggers[name] = logger
+            return logger
+
+    def register_logger(self, logger: Logger) -> None:
+        with self._container_lock:
+            self._loggers[logger.name] = logger
+
+    def unregister_logger(self, logger: Logger) -> None:
+        with self._container_lock:
+            self._loggers.pop(logger.name, None)
 
     def set_default_config_for(self, prefix: str, config: Config) -> None:
         key = normalize_logger_name(prefix)
@@ -112,7 +128,7 @@ class Container:
             tags=config.tags or None,
         )
 
-    def _apply_defaults_for(self, state: LoggerState, config: Config) -> None:
+    def _apply_defaults_for(self, state: LoggerManagersState, config: Config) -> None:
         if config.handlers is None:
             handlers = self.defaults.handlers.get()
             state.handlers.add(*handlers)
@@ -143,7 +159,7 @@ class Container:
 
     def get_metrics(self) -> dict[str, dict[LevelType, int]]:
         with self._container_lock:
-            loggers = []
+            loggers: list[Logger] = []
             if self._root_logger:
                 loggers.append(self._root_logger)
             loggers.extend(self._loggers.values())
@@ -174,6 +190,60 @@ class Container:
         if root is not None:
             _flush(root.handlers)
 
+    def shutdown(self) -> None:
+        self.flush()
+        with self._container_lock:
+            loggers = list(self._loggers.values())
+            root = self._root_logger
+            self._loggers.clear()
+            self._root_logger = None
+
+        for logger in loggers:
+            with suppress(Exception):
+                logger.shutdown()
+        if root is not None:
+            with suppress(Exception):
+                root.shutdown()
+
+        self._close_managers_handlers(self.globals)
+        self._close_managers_handlers(self.defaults)
+
+    @staticmethod
+    def _close_managers_handlers(manager) -> None:  # noqa: ANN001
+        for handler in tuple(manager.handlers.get()):
+            with suppress(Exception):
+                handler.close()
+
+    def clone(self, name: str | None = None) -> Container:
+        clone_name = normalize_container_name(name or f"{self._name}_clone")
+        new_container = Container.get_container(clone_name)
+
+        with self._container_lock:
+            prefix_configs = dict(self._prefix_configs)
+        for prefix, config in prefix_configs.items():
+            new_container.set_default_config_for(prefix, config)
+
+        self._copy_managers_state(self.globals, new_container.globals)
+        self._copy_managers_state(self.defaults, new_container.defaults)
+        return new_container
+
+    @staticmethod
+    def _copy_managers_state(src, dst) -> None:  # noqa: ANN001
+        dst.level.set(src.level.get())
+        dst.formatter.set(src.formatter.get())
+        dst.handlers.add(*src.handlers.get())
+        dst.filters.add(*src.filters.get())
+        dst.processors.add(*src.processors.get())
+        dst.context.update(**src.context.get())
+        dst.tags.add(*src.tags.get())
+        for key, value in src.flags.get().items():
+            dst.flags.update(**{key: value})
+        dst.status.logger.set(src.status.logger.enabled)
+        dst.status.handlers.set(src.status.handlers.enabled)
+        dst.status.filters.set(src.status.filters.enabled)
+        dst.status.global_handlers.set(src.status.global_handlers.enabled)
+        dst.status.global_filters.set(src.status.global_filters.enabled)
+
     def configure(self, config: Config) -> None:
         with self._container_lock:
             loggers = list(self._loggers.values())
@@ -198,9 +268,8 @@ class Container:
 
 
 _DEFAULT_CONTAINER = Container._create(_DEFAULT_CONTAINER_NAME)
-_DEFAULT_CONTAINER.defaults.handlers.add(
-    StreamHandler(formatter=formatters.SimpleFormatter(colored=True))
-)
+_DEFAULT_CONTAINER.defaults.handlers.add(StreamHandler())
+_DEFAULT_CONTAINER.defaults.formatter.set(SimpleFormatter(colored=True))
 _DEFAULT_CONTAINER.defaults.level.set(Level.ERROR)
 
 

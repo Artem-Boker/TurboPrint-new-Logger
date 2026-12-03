@@ -7,6 +7,8 @@ __all__ = ("ExceptionFilter",)
 
 
 class ExceptionFilter(Filter):
+    __slots__ = ("exception_types", "include")
+
     def __init__(
         self,
         exception_types: list[type[BaseException]] | None = None,

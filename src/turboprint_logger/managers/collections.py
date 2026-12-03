@@ -5,9 +5,9 @@ from typing import Any
 from turboprint_logger.core.levels import LevelType
 from turboprint_logger.interfaces import Filter, Formatter, Handler
 from turboprint_logger.interfaces.processor import Processor
-from turboprint_logger.managers import FlagsManager
 from turboprint_logger.managers.context import ContextManager
 from turboprint_logger.managers.filters import FiltersManager
+from turboprint_logger.managers.flags import FlagsManager
 from turboprint_logger.managers.formatter import FormatterManager
 from turboprint_logger.managers.handlers import HandlersManager
 from turboprint_logger.managers.level import LevelManager

@@ -15,6 +15,8 @@ __all__ = ("StreamHandler",)
 
 
 class StreamHandler(Handler):
+    __slots__ = ("_closed", "_lock", "stream")
+
     def __init__(
         self,
         stream: TextIO = default_output,

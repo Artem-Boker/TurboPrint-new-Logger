@@ -27,6 +27,15 @@ __all__ = ("JSONFormatter",)
 
 
 class JSONFormatter(Formatter):
+    __slots__ = (
+        "_encoder",
+        "_orjson_option",
+        "exclude",
+        "include",
+        "rename",
+        "sort_keys",
+    )
+
     def __init__(
         self,
         *,

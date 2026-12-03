@@ -59,7 +59,7 @@ class ContextManager(TemporaryMixin[dict]):
         current = self._var.get()
         if key not in current:
             raise ItemNotFoundError(key)
-        del current[key]
+        current.pop(key)
         self._var.set(current)
 
     def __setitem__(self, key: str, value: Any) -> None:  # noqa: ANN401

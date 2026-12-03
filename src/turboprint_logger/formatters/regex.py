@@ -10,6 +10,8 @@ __all__ = ("RegexFormatter",)
 
 
 class RegexFormatter(Formatter):
+    __slots__ = ("pattern", "replacement")
+
     def __init__(
         self,
         pattern: str | Pattern[str],

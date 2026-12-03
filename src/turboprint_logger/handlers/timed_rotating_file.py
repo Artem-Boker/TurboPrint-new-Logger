@@ -22,6 +22,15 @@ __all__ = ("TimedRotatingFileHandler",)
 
 
 class TimedRotatingFileHandler(FileHandler):
+    __slots__ = (
+        "_rollover_at",
+        "_rotation_seconds",
+        "backup_count",
+        "compress",
+        "interval",
+        "when",
+    )
+
     def __init__(  # noqa: PLR0913
         self,
         file_path: str | Path,

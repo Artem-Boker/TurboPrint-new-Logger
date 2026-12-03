@@ -29,7 +29,7 @@ class MetricsManager:
             if key not in self._metrics:
                 return False
             if self._metrics.get(key, 0) <= 1:
-                del self._metrics[key]
+                self._metrics.pop(key)
                 return True
             self._metrics[key] -= 1
             return True
@@ -53,14 +53,6 @@ class MetricsManager:
                 self._metrics.pop(level.value, 0)
             else:
                 self._metrics.clear()
-
-    def snapshot(self) -> dict[LevelType, int]:
-        return self.items().copy()
-
-    def snapshot_and_reset(self) -> dict[LevelType, int]:
-        metrics = self.items().copy()
-        self._metrics.clear()
-        return metrics
 
     def __str__(self) -> str:
         return f"{self.__class__.__name__}(total_metrics={self.total()})"

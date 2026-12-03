@@ -22,6 +22,8 @@ _DEFAULT_FIELD_PATTERNS = [
 
 
 class SecurityProcessor(Processor):
+    __slots__ = ("_compiled_patterns", "mask_char")
+
     def __init__(
         self,
         sensitive_patterns: list[str] | None = None,

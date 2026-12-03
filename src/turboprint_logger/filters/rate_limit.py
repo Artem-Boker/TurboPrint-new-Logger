@@ -11,6 +11,8 @@ __all__ = ("RateLimitFilter",)
 
 
 class RateLimitFilter(Filter):
+    __slots__ = ("_buckets", "_evict_after", "_lock", "capacity", "key", "per", "rate")
+
     def __init__(
         self,
         rate: float,
@@ -61,7 +63,7 @@ class RateLimitFilter(Filter):
                 if now - ts > self._evict_after and k != key
             )
             for k in stale:
-                del self._buckets[k]
+                self._buckets.pop(k)
 
             return False
 

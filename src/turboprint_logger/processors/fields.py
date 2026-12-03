@@ -9,6 +9,8 @@ __all__ = ("FieldsProcessor",)
 
 
 class FieldsProcessor(Processor):
+    __slots__ = ("_key_ignore_case", "add", "remove", "rename")
+
     def __init__(
         self,
         *,
@@ -60,7 +62,7 @@ class FieldsProcessor(Processor):
         if self.remove:
             for key in self.remove:
                 if key in context:
-                    del context[key]
+                    context.pop(key)
 
         if self.add:
             context.update(self.add)

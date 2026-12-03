@@ -4,7 +4,7 @@ from threading import RLock, local
 
 from turboprint_logger.managers._mixins import TemporaryMixin
 
-__all__ = ("StatusManager",)
+__all__ = ("StatusComponent", "StatusManager")
 
 
 class StatusComponent(TemporaryMixin[bool]):

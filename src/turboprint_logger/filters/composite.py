@@ -7,6 +7,8 @@ __all__ = ("CompositeFilter",)
 
 
 class CompositeFilter(Filter):
+    __slots__ = ("check", "filters")
+
     def __init__(self, *filters: Filter, all_filters: bool = True) -> None:
         self.filters = filters
         self.check = all if all_filters else any

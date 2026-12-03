@@ -300,7 +300,7 @@ class ConfigManager:
                 logger.filters.add(*filters)
 
         if "propagate" in spec:
-            logger.propagate = bool(spec["propagate"])
+            logger._logger_state.propagate = bool(spec["propagate"])
 
         if "status" in spec:
             logger.status.logger.set(bool(spec["status"]))

@@ -10,6 +10,8 @@ __all__ = ("ContextFilter",)
 
 
 class ContextFilter(Filter):
+    __slots__ = ("check", "conditions")
+
     def __init__(
         self,
         *,

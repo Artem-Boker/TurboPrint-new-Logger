@@ -7,7 +7,6 @@ from nox_uv import session
 options.default_venv_backend = "uv"
 options.reuse_existing_virtualenvs = True
 options.sessions = ["clean", "security", "lints", "formats", "tests", "builds", "docs"]
-PYTHON_VERSIONS = ["3.11", "3.12", "3.13", "3.14"]
 REPORT_FILES = [
     "pip-audit-report.json",
     "bandit-report.json",
@@ -24,7 +23,7 @@ CACHE_DIRS = [
 BUILD_DIRS = ["build", "dist", "docs/_build"]
 
 
-@session(python=PYTHON_VERSIONS, uv_groups=["tests"])
+@session(uv_groups=["tests"])
 def tests(s: Session) -> None:
     """Запуск тестов (coverage)."""
     s.run("pytest")

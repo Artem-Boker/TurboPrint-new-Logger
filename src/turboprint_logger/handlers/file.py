@@ -21,6 +21,19 @@ __all__ = ("FileHandler",)
 
 
 class FileHandler(Handler):
+    __slots__ = (
+        "_closed",
+        "_file",
+        "_lock",
+        "_timer",
+        "buffer_size",
+        "encoding",
+        "file_path",
+        "flush_interval",
+        "mode",
+        "separator",
+    )
+
     def __init__(  # noqa: PLR0913
         self,
         file_path: str | Path,

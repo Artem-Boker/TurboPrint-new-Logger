@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from turboprint_logger.core.record import Record
 from turboprint_logger.interfaces import Filter
 
@@ -7,19 +9,16 @@ __all__ = ("TagFilter",)
 
 
 class TagFilter(Filter):
+    __slots__ = ("check", "exclude", "include")
+
     def __init__(
-        self, *required_tags: str, match_all: bool = True, opposite: bool = False
+        self, *, include: Iterable[str], exclude: Iterable[str], match_all: bool = True
     ) -> None:
-        self.required = required_tags
+        self.include = include
+        self.exclude = exclude
         self.check = all if match_all else any
-        self.opposite = opposite
 
     def filter(self, record: Record) -> bool:
-        if not self.required:
-            return True
-
-        result = self.check(tag in record.tags for tag in self.required)
-
-        if self.opposite:
-            return not result
-        return result
+        includes = self.check(tag in record.tags for tag in self.include)
+        excludes = self.check(tag in record.tags for tag in self.exclude)
+        return includes and not excludes

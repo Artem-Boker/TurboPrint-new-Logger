@@ -9,6 +9,8 @@ __all__ = ("TimeFilter",)
 
 
 class TimeFilter(Filter):
+    __slots__ = ("end", "start")
+
     def __init__(
         self,
         start: time | None = None,

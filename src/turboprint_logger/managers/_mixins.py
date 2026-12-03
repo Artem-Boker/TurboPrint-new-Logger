@@ -14,6 +14,7 @@ _MISSING = object()
 
 
 class TemporaryMixin[T]:
+    __slots__ = ("_enabled", "_item", "_items", "_lock", "_thread_local")
     _lock: Lock | RLock
     _thread_local: local
 
@@ -90,7 +91,7 @@ class TemporaryMixin[T]:
 
 class CollectionMixin(TemporaryMixin[T]):
     __slots__ = ("_items", "_lock", "_thread_local")
-    _items: list[T]
+    _items: list[T]  # ty: ignore[incompatible-mutable-override]
 
     def __init__(self, *items: T) -> None:
         self._lock = RLock()

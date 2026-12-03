@@ -13,6 +13,8 @@ _KEYS = Literal["message", "level_name", "logger_name", "file", "function", "lin
 
 
 class CooldownFilter(Filter):
+    __slots__ = ("cooldown", "cooldowns_keys", "field", "last_cooldown")
+
     def __init__(
         self, cooldown: float, *, key: _KEYS | Callable[[Record], str] | None = None
     ) -> None:

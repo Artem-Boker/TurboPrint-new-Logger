@@ -14,6 +14,8 @@ _MODES = Literal["exact", "startswith", "endswith", "contains", "regex"]
 
 
 class NameFilter(Filter):
+    __slots__ = ("_regex", "ignorecase", "mode", "pattern")
+
     def __init__(self, pattern: str, mode: _MODES, *, ignorecase: bool = True) -> None:
         if mode.lower() not in get_args(_MODES):
             msg = f"Invalid mode: {mode.lower()}"

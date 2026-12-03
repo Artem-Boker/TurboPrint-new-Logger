@@ -17,11 +17,23 @@ from turboprint_logger.exceptions.decorators import (
 
 __all__ = ("retry",)
 
-_STACKLEVEL = 4
-
 
 class RetryDecorator:
     # Публичный конструктор: позиционные параметры — часть заявленного API.
+    __slots__ = (
+        "backoff",
+        "delay",
+        "error_level",
+        "error_message",
+        "exceptions",
+        "logger",
+        "max_attempts",
+        "success_level",
+        "success_message",
+        "warning_level",
+        "warning_message",
+    )
+
     def __init__(  # noqa: PLR0913, PLR0917
         self,
         max_attempts: int = 3,
@@ -52,6 +64,19 @@ class RetryDecorator:
         self.error_level = error_level
         self.error_message = Template(error_message)
 
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}(max_attempts={self.max_attempts})"
+
+    def __repr__(self) -> str:
+        return (
+            f"{self.__class__.__name__}("
+            f"max_attempts={self.max_attempts}, "
+            f"delay={self.delay}, "
+            f"backoff={self.backoff}, "
+            f"exceptions={self.exceptions!r}, "
+            f"logger={self.logger!r})"
+        )
+
     def _log_warning(self, func_name: str, attempt: int, exc: Exception) -> None:
         self.logger.log(
             self.warning_level,
@@ -61,7 +86,6 @@ class RetryDecorator:
                 exception_type=exc.__class__.__name__,
                 exception=exc,
             ),
-            stacklevel=_STACKLEVEL,
         )
 
     def _log_success(self, func_name: str, attempt: int) -> None:
@@ -71,14 +95,12 @@ class RetryDecorator:
                 self.success_message.safe_substitute(
                     function=func_name, attempt=attempt
                 ),
-                stacklevel=_STACKLEVEL,
             )
 
     def _log_error(self, func_name: str, attempt: int) -> None:
         self.logger.log(
             self.error_level,
             self.error_message.safe_substitute(function=func_name, attempt=attempt),
-            stacklevel=_STACKLEVEL,
         )
 
     def _raise_final(self, func_name: str, last_exc: Exception | None) -> None:

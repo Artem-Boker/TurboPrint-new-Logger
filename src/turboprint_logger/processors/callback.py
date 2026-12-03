@@ -9,6 +9,8 @@ __all__ = ("CallbackProcessor",)
 
 
 class CallbackProcessor(Processor):
+    __slots__ = ("_on_end", "_on_start")
+
     def __init__(
         self,
         *,

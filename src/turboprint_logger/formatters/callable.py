@@ -10,6 +10,8 @@ __all__ = ("CallableFormatter",)
 
 
 class CallableFormatter(Formatter):
+    __slots__ = ("_fn", "_on_error")
+
     def __init__(
         self,
         fn: Callable[[Record], str],

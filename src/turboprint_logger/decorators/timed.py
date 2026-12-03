@@ -12,10 +12,10 @@ from turboprint_logger.decorators._callables import FuncT
 
 __all__ = ("timed",)
 
-_STACKLEVEL = 3
-
 
 class TimedDecorator:
+    __slots__ = ("duration_round", "level", "logger", "message")
+
     def __init__(
         self,
         logger: str | Logger | None = None,
@@ -31,6 +31,18 @@ class TimedDecorator:
         self.level = level
         self.message = Template(message)
         self.duration_round = duration_round
+
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}(level={self.level})"
+
+    def __repr__(self) -> str:
+        return (
+            f"{self.__class__.__name__}("
+            f"logger={self.logger!r}, "
+            f"level={self.level}, "
+            f"message={self.message!r}, "
+            f"duration_round={self.duration_round})"
+        )
 
     def __call__(self, func: FuncT) -> FuncT:
         if iscoroutinefunction(func):
@@ -48,7 +60,6 @@ class TimedDecorator:
                             function=func.__name__,
                             duration=round(duration, self.duration_round),
                         ),
-                        stacklevel=_STACKLEVEL,
                     )
 
             return cast(FuncT, async_wrapper)
@@ -66,7 +77,6 @@ class TimedDecorator:
                         function=func.__name__,
                         duration=round(duration, self.duration_round),
                     ),
-                    stacklevel=_STACKLEVEL,
                 )
 
         return cast(FuncT, wrapper)

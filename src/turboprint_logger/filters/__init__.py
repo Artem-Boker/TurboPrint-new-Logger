@@ -5,6 +5,7 @@ from .composite import CompositeFilter
 from .context import ContextFilter
 from .cooldown import CooldownFilter
 from .exception import ExceptionFilter
+from .flag import FlagFilter
 from .level import LevelFilter
 from .name import NameFilter
 from .rate_limit import RateLimitFilter
@@ -19,6 +20,7 @@ __all__ = (
     "ContextFilter",
     "CooldownFilter",
     "ExceptionFilter",
+    "FlagFilter",
     "LevelFilter",
     "NameFilter",
     "RateLimitFilter",

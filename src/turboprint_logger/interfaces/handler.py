@@ -12,7 +12,7 @@ __all__ = ("Handler",)
 
 
 class Handler(ABC):
-    __slots__ = ("_finalizer", "filters", "formatter", "level")
+    __slots__ = ("__weakref__", "_finalizer", "filters", "formatter", "level")
 
     def __init__(
         self,

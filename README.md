@@ -4,7 +4,7 @@
 > теги, контекст, двусторонние процессоры, фильтры, ротация файлов,
 > YAML/JSON-конфигурация и мост к стандартному `logging`.
 
-**Версия:** 0.4.1 · **Python:** 3.11+ · **Лицензия:** MIT
+**Версия:** 0.4.1 · **Python:** 3.14+ · **Лицензия:** MIT
 
 `TurboPrint-logger` — альтернатива стандартному `logging` с более богатой
 моделью записи и плагинной архитектурой. Обязательных зависимостей всего две
@@ -113,8 +113,8 @@ log.formatter.set(SimpleFormatter("${level_name} ${logger_name}: ${message}"))
 log.handlers.add(StreamHandler())
 log.level.set(Level.INFO)
 
-log.info("server started", extra={"port": 8080})
-log.warning("cache miss", extra={"key": "user:42"})
+log.info("server started", context={"port": 8080})
+log.warning("cache miss", context={"key": "user:42"})
 ```
 
 Вывод:
@@ -172,7 +172,7 @@ log.audit("audit")
 Проверка порога без записи:
 
 ```python
-if log.is_enabled_for(Level.DEBUG):
+if log.level.passed_level(Level.DEBUG):
     log.debug(f"state={expensive_state()}")
 ```
 
@@ -231,19 +231,7 @@ Level.register(
 log.log(Level.DEBUG, lambda: f"state={expensive_state()}")
 ```
 
-Форматтеры вызывают `Record.resolve_message()` и разрешают callable
-самостоятельно. `LazyMessageProcessor` нужен, если вы хотите разрешить
-сообщение раньше — до собственных процессоров — и перехватывать ошибки:
-
-```python
-from turboprint_logger.processors import LazyMessageProcessor
-
-log.processors.add(LazyMessageProcessor())
-```
-
-При ошибке процессор записывает исключение в
-`context["lazy_message_error"]`, а сообщением становится
-`"<lazy_message_error>"`.
+Форматтеры разрешают callable-сообщения самостоятельно при выводе.
 
 ### Протокол `__log__`
 
@@ -259,7 +247,7 @@ class User:
     def __log__(self) -> dict[str, object]:
         return {"id": self.user_id, "name": self.name}
 
-log.info("login", extra={"user": User(42, "alice")})
+log.info("login", context={"user": User(42, "alice")})
 # context: {"user.id": 42, "user.name": "alice"}
 ```
 
@@ -276,10 +264,12 @@ from turboprint_logger.core.levels import Level
 log = get_logger("api")
 
 # Дочерний логгер: имя "api.http", записи propagate в "api"
-http = log.get_child("http")
+http = t.get_logger("api.http", container=container)
 
-# Клон с дополнительными тегами и контекстом (не кэшируется)
-bound = log.bind("http", user_id=42, request_id="abc")
+# Клон с дополнительными тегами и контекстом (регистрируется в контейнере)
+bound = log.clone("api.http")
+bound.context.update(user_id=42, request_id="abc")
+bound.tags.add("http")
 bound.info("request received")
 
 # Переконфигурация существующего логгера
@@ -299,7 +289,7 @@ log.flush()
 | `level`      | `log.level`      | `set`, `get`, `passed_level`, `temporary`                |
 | `formatter`  | `log.formatter`  | `set`, `get`, `temporary`                                |
 | `status`     | `log.status`     | `logger`, `handlers`, `filters`, `global_handlers`, …    |
-| `metrics`    | `log.metrics`    | `items`, `get`, `total`, `snapshot`, `reset`, `subtract` |
+| `metrics`    | `log.metrics`    | `items`, `get`, `total`, `reset`, `subtract` |
 
 Метрики считают **принятые** записи (после фильтров):
 
@@ -307,8 +297,6 @@ log.flush()
 log.metrics.items()             # {Level.INFO: 3, Level.WARNING: 1}
 log.metrics.get()               # {50: 3, 100: 1} — по числовым значениям
 log.metrics.total()
-log.metrics.snapshot()          # копия без сброса
-log.metrics.snapshot_and_reset()
 log.metrics.subtract(Level.INFO)
 log.metrics.reset()
 ```
@@ -445,9 +433,9 @@ NullHandler(
 При `backup_count=0` старый файл удаляется без сохранения копий.
 
 > `Handler` закрывается автоматически при сборке мусора (через
-> `weakref.finalize`). Явное закрытие всех обработчиков контейнера
-> планируется в 0.5.0 через `Logger.shutdown()` / `Container.shutdown()`
-> (см. [`ROADMAP.md`](ROADMAP.md)).
+> `weakref.finalize`). Явное закрытие всех обработчиков логгера и контейнера
+> доступно через `Logger.shutdown()` / `Container.shutdown()` (а также
+> `Logger.flush()` / `Container.flush()` для сброса буферов).
 
 ## Форматтеры
 
@@ -483,7 +471,7 @@ log.formatter.set(JSONFormatter(
 log.formatter.set(RegexFormatter(r"\b\d{16}\b", "<card-number>"))
 
 log.formatter.set(PlainFormatter())
-log.formatter.set(CallableFormatter(lambda r: f"[{r.level.name}] {r.resolve_message()}"))
+log.formatter.set(CallableFormatter(lambda r: f"[{r.level.name}] {r.message}"))
 ```
 
 ### Поля шаблона `SimpleFormatter`
@@ -624,7 +612,6 @@ SamplingFilter(rate: float, *, seed: int | None = None)
 
 | Процессор                 | Назначение                                              |
 | ------------------------- | ------------------------------------------------------- |
-| `LazyMessageProcessor`    | разрешает `Callable[[], str]` и перехватывает ошибки    |
 | `MessageContextProcessor` | подставляет `${key}` из контекста в сообщение           |
 | `SecurityProcessor`       | маскирует значения в `context` по чувствительным ключам |
 | `FieldsProcessor`         | преобразует `context` (rename → remove → add)           |
@@ -634,13 +621,11 @@ SamplingFilter(rate: float, *, seed: int | None = None)
 from turboprint_logger.processors import (
     CallbackProcessor,
     FieldsProcessor,
-    LazyMessageProcessor,
     MessageContextProcessor,
     SecurityProcessor,
 )
 
 log.processors.add(
-    LazyMessageProcessor(),
     MessageContextProcessor(service="billing"),
     SecurityProcessor(
         sensitive_patterns=[r"password$", r"token$", r"secret$"],
@@ -1078,7 +1063,7 @@ with log.status.logger.temporary(status=False):
 | Конфигурация          | `dictConfig` / файлы  | код, YAML, JSON, автоперезагрузка                |
 | Плагины               | entry points          | entry points + декораторы `@register_*`          |
 | Маскирование секретов | вручную               | `SecurityProcessor` из коробки                   |
-| Ленивые сообщения     | частично              | `Callable[[], str]` + `LazyMessageProcessor`     |
+| Ленивые сообщения     | частично              | `Callable[[], str]`                                |
 | Метрики               | нет                   | счётчики по уровням на логгер и контейнер        |
 | Переключатели         | `disabled`            | отдельно логгер / handlers / filters / global    |
 | Контекст              | нет                   | `contextvars`, изоляция потоков и задач          |
@@ -1091,7 +1076,7 @@ src/turboprint_logger/
 ├── core/           # Config, Container, Logger, Level, Record, pipeline, plugins
 ├── decorators/     # timed, retry, event, deprecated
 ├── exceptions/     # иерархия исключений по подсистемам
-├── filters/        # 10 встроенных фильтров
+├── filters/        # 12 встроенных фильтров
 ├── formatters/     # Simple, JSON, Regex, Plain, Callable
 ├── handlers/       # Stream, File, Rotating, TimedRotating, Buffered, Callback, Null
 ├── integrations/   # мост к stdlib logging

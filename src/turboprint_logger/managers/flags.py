@@ -13,7 +13,7 @@ __all__ = ("FlagsManager",)
 
 
 class FlagsManager(TemporaryMixin[dict[str, bool]]):
-    __slots__ = ("_defaults", "_lock", "var")
+    __slots__ = ("_defaults", "_lock", "_var")
 
     def __init__(self, **defaults: bool) -> None:
         self._lock = RLock()
@@ -71,7 +71,7 @@ class FlagsManager(TemporaryMixin[dict[str, bool]]):
         current = self._var.get()
         if key not in current:
             raise ItemNotFoundError(key)
-        del current[key]
+        current.pop(key)
         self._var.set(current)
 
     def __setitem__(self, key: str, value: bool) -> None:

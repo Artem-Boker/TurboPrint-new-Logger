@@ -6,9 +6,8 @@ from types import FrameType
 from typing import TYPE_CHECKING, Any
 
 from turboprint_logger.core.levels import LevelType
-from turboprint_logger.core.logger.managers import LoggerManagersState
 from turboprint_logger.core.record import ExcInfo, Record
-from turboprint_logger.interfaces import Filter, Processor
+from turboprint_logger.interfaces import Filter, Handler, Processor
 from turboprint_logger.utils.std import write_error
 
 if TYPE_CHECKING:
@@ -68,7 +67,7 @@ class LoggerProcessing:
                 try:
                     extracted = value.__log__()
                 except Exception as exc:  # noqa: BLE001
-                    write_error(f"Error calling __log__ on {key!r}: {exc}\n")
+                    write_error(f"Error calling __log__ on {key!r}: {exc}")
                     continue
                 if isinstance(extracted, dict):
                     for sub_key, sub_value in extracted.items():
@@ -76,70 +75,86 @@ class LoggerProcessing:
                 else:
                     write_error(
                         f"__log__ must return dict, got "
-                        f"{type(extracted).__name__} for key {key!r}\n"
+                        f"{type(extracted).__name__} for key {key!r}"
                     )
             else:
                 merged[key] = value
         return merged
 
-    def process_global(self, record: Record) -> Record | None:
-        glob = self._logger_state.container.globals
+    def process(self, record: Record) -> Record | None:
+        global_manager = self._logger_state.container.globals
 
-        new_record = self._apply_processors(glob.processors.get(), record)
-        if new_record is None:
-            return None
+        processors = list(global_manager.processors.get())
+        for logger in self._get_logger_chain():
+            processors.extend(logger.processors.get())
 
-        if not self._managers_state.status.global_filters.get():
-            return new_record
+        # 1. start processors
+        record.unlock()
+        record, applied_processors = self._apply_processors(record, processors)
+        record.lock()
 
-        return self._apply_filters(glob.filters, record)
+        try:
+            # 2. global filters
+            if not (
+                global_manager.status.global_filters
+                and self._logger.status.global_filters
+            ) or not self._apply_filters(record, global_manager.filters.get()):
+                return None
+            # 3. local filters
+            if not (
+                global_manager.status.filters and self._logger.status.filters
+            ) or not self._apply_filters(record, self._logger.filters.get()):
+                return None
+            # 4. local handlers
+            if global_manager.status.handlers and self._logger.status.handlers:
+                self._apply_handlers(record, self._logger.handlers.get())
+        except Exception as exc:  # noqa: BLE001
+            write_error(f"Error processing record: {exc}")
+        finally:
+            # 5. end processors
+            for processor in reversed(applied_processors):
+                try:
+                    processor.end(record)
+                except Exception as exc:  # noqa: BLE001
+                    write_error(f"Error ending processor {processor}: {exc}")
+        return record
 
-    def process_record(self, record: Record) -> Record | None:
+    def _get_logger_chain(self) -> list[Logger]:
+        logger_chain = []
         logger = self._logger
-        new_record = self._apply_state(self._managers_state, record)
-        if new_record is None:
-            return None
-
         while logger.propagate and logger.parent.name != logger.name:
-            new_record = self._apply_state(logger.parent._managers_state, new_record)
+            logger_chain.append(logger)
             logger = logger.parent
-            if new_record is None:
-                return None
-        return new_record
+        logger_chain.append(logger)
+        return logger_chain
 
-    @classmethod
-    def _apply_state(cls, state: LoggerManagersState, record: Record) -> Record | None:
-        new_record = cls._apply_processors(state.processors.get(), record)
-        if new_record is None:
-            return None
-
-        if not state.status.filters.get():
-            return new_record
-
-        return cls._apply_filters(state.filters, new_record)
-
-    @staticmethod
     def _apply_processors(
-        processors: Iterable[Processor], record: Record
-    ) -> Record | None:
-        started: list[Processor] = []
+        self, record: Record, processors: Iterable[Processor]
+    ) -> tuple[Record, list[Processor]]:
+        applied_processors: list[Processor] = []
         for processor in processors:
-            result = processor.start(record.copy())
-            if result is None:
-                return None
-            record = result
-            started.append(processor)
+            try:
+                result = processor.start(record)
+            except Exception as exc:  # noqa: BLE001
+                write_error(f"Error starting processor {processor}: {exc}")
+                result = None
+            if result:
+                record = result
+            applied_processors.append(processor)
+        return record, applied_processors
 
-        for processor in reversed(started):
-            result = processor.end(record.copy())
-            if result is None:
-                return None
-            record = result
-        return record
+    def _apply_filters(self, record: Record, filters: Iterable[Filter]) -> bool:
+        for filter in filters:  # noqa: A001
+            try:
+                if not filter.filter(record):
+                    return False
+            except Exception as exc:  # noqa: BLE001
+                write_error(f"Error applying filter {filter}: {exc}")
+        return True
 
-    @staticmethod
-    def _apply_filters(filters: Iterable[Filter], record: Record) -> Record | None:
-        for f in filters:
-            if not f.filter(record):
-                return None
-        return record
+    def _apply_handlers(self, record: Record, handlers: Iterable[Handler]) -> None:
+        for handler in handlers:
+            try:
+                handler.handle(record)
+            except Exception as exc:  # noqa: BLE001
+                write_error(f"Error handling record: {exc}")

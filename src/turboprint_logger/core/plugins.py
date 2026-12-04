@@ -139,7 +139,7 @@ def load_entry_points(*, silent: bool = True) -> dict[str, list[str]]:
                 )
                 if not silent:
                     raise PluginTypeError(msg)
-                write_error(msg + "\n")
+                write_error(msg)
                 continue
 
             name = ep.name
@@ -155,7 +155,7 @@ def load_entry_points(*, silent: bool = True) -> dict[str, list[str]]:
                     )
                     if not silent:
                         raise PluginAlreadyRegisteredError(msg)
-                    write_error(msg + "\n")
+                    write_error(msg)
                     continue
                 registry[name] = cls
 

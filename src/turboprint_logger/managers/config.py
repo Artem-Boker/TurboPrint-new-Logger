@@ -221,7 +221,7 @@ class ConfigManager:
                 except Exception as exc:  # noqa: BLE001
                     write_error(
                         f"{exc.__class__.__name__}[ConfigManager]: "
-                        f"Auto-reload failed for {path}: {exc}\n"
+                        f"Auto-reload failed for {path}: {exc}"
                     )
                 else:
                     last_signature = signature

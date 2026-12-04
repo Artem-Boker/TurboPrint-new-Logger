@@ -9,10 +9,7 @@ from turboprint_logger.core.container import (
     get_default_container,
 )
 from turboprint_logger.core.logger._typing import _LoggerBaseState, _LoggerState
-from turboprint_logger.core.logger.introspection import (
-    LoggerIntrospection,
-    apply_config,
-)
+from turboprint_logger.core.logger.introspection import apply_config
 from turboprint_logger.core.logger.levels import LoggerLevelMixin
 from turboprint_logger.core.logger.lifecycle import LoggerLifecycleMixin
 from turboprint_logger.core.logger.managers import (
@@ -24,7 +21,6 @@ from turboprint_logger.exceptions.core.logger.base import LoggerInstantiationErr
 from turboprint_logger.utils.normalizers import normalize_logger_name
 
 __all__ = ("Logger",)
-_ROOT_LOGGER_NAME = "root"
 
 
 class LoggerAccessorsMixin(_LoggerState):
@@ -79,14 +75,13 @@ class Logger(
         self._logger_state: _LoggerBaseState
         self._managers_state: LoggerManagersState
         self._processing: LoggerProcessing
-        self._introspection: LoggerIntrospection
         msg = "Logger is a singleton class, use Logger.get_logger() instead"
         raise LoggerInstantiationError(msg)
 
     @classmethod
     def get_logger(
         cls,
-        name: str = _ROOT_LOGGER_NAME,
+        name: str = "root",
         config: Config | None = None,
         container: Container | None = None,
     ) -> Logger:
@@ -106,10 +101,10 @@ class Logger(
         self._lock = RLock()
         cfg = config or self._container._resolve_config_for(name) or Config()
 
-        if name == _ROOT_LOGGER_NAME:
+        if name == "root":
             parent = self
         else:
-            parent_name = name.rsplit(".", 1)[0] if "." in name else _ROOT_LOGGER_NAME
+            parent_name = name.rsplit(".", 1)[0] if "." in name else "root"
             parent = self.get_logger(parent_name)
 
         self._logger = self
@@ -121,7 +116,6 @@ class Logger(
         )
         self._managers_state = LoggerManagersState()
         self._processing = LoggerProcessing(self)
-        self._introspection = LoggerIntrospection(self)
 
         normalized = self._container._normalize_for_defaults(cfg)
         self._container._apply_defaults_for(self._managers_state, normalized)

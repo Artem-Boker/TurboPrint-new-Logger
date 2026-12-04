@@ -79,7 +79,9 @@ class Container:
                 return container
             return cls._containers[name]
 
-    def get_logger(self, name: str, config: Config | None = None) -> Logger:
+    def get_logger(self, name: str = "root", config: Config | None = None) -> Logger:
+        from turboprint_logger.core.logger import Logger  # noqa: PLC0415
+
         name = normalize_logger_name(name)
         with self._container_lock:
             if name in self._loggers:

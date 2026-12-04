@@ -23,14 +23,17 @@ class ContextManager(TemporaryMixin[dict]):
             {normalize_context_key(key): value for key, value in items.items()}
         )
 
+    def _snapshot(self) -> dict[str, Any]:
+        return dict(self._var.get({}))
+
     def get(self) -> dict[str, Any]:
-        return self._var.get().copy()
+        return self._snapshot()
 
     def clear(self) -> None:
         self._var.set({})
 
     def update(self, **items) -> None:
-        current = self._var.get()
+        current = self._snapshot()
         self._var.set(
             {
                 **current,
@@ -39,24 +42,24 @@ class ContextManager(TemporaryMixin[dict]):
         )
 
     def values(self) -> list[Any]:
-        return list(self._var.get().values())
+        return list(self._snapshot().values())
 
     def keys(self) -> list[str]:
-        return list(self._var.get().keys())
+        return list(self._snapshot().keys())
 
     def items(self) -> list[tuple[str, Any]]:
-        return list(self._var.get().items())
+        return list(self._snapshot().items())
 
     def __iter__(self) -> Iterator[tuple[str, Any]]:
-        return iter(list(self._var.get().items()))
+        return iter(list(self._snapshot().items()))
 
     def __getitem__(self, key: str) -> Any:  # noqa: ANN401
         key = normalize_context_key(key)
-        return self._var.get()[key]
+        return self._snapshot()[key]
 
     def __delitem__(self, key: str) -> None:
         key = normalize_context_key(key)
-        current = self._var.get()
+        current = self._snapshot()
         if key not in current:
             raise ItemNotFoundError(key)
         current.pop(key)
@@ -64,7 +67,7 @@ class ContextManager(TemporaryMixin[dict]):
 
     def __setitem__(self, key: str, value: Any) -> None:  # noqa: ANN401
         key = normalize_context_key(key)
-        current = self._var.get()
+        current = self._snapshot()
         self._var.set({**current, key: value})
 
     @contextmanager
@@ -72,7 +75,7 @@ class ContextManager(TemporaryMixin[dict]):
         if replace:
             new = {normalize_context_key(key): value for key, value in items.items()}
         else:
-            current = self._var.get()
+            current = self._snapshot()
             new = {
                 **current,
                 **{normalize_context_key(key): value for key, value in items.items()},

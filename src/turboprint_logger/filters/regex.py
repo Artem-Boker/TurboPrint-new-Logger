@@ -26,7 +26,7 @@ class RegexFilter(Filter):
             self.regex = pattern
         else:
             flags = IGNORECASE if ignorecase else 0
-            self.regex = re_compile(pattern, flags)
+            self.regex = re_compile(f"f^{pattern}$", flags)
         self.field = field
         self.ignorecase = ignorecase
 

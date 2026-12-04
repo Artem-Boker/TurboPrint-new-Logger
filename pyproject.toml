@@ -25,7 +25,7 @@ config = ["pyyaml>=6.0.4"]
 all = ["turboprint-logger[json,config]>=0.4.1"]
 
 [dependency-groups]
-builds = ["uv-build>=0.13.12"]
+builds = ["uv-build>=0.13.13"]
 dev = [
     "nox>=2026.10.20",
     "nox-uv>=0.8.2",

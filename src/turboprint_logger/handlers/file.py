@@ -158,11 +158,11 @@ class FileHandler(Handler):
         try:
             self._write(record)
         except Exception as exc:  # noqa: BLE001
-            write_error(f"{exc.__class__.__name__}[{self.__class__.__name__}]: {exc}\n")
+            write_error(f"{exc.__class__.__name__}[{self.__class__.__name__}]: {exc}")
             try:
                 self.reopen()
                 self._write(record)
             except Exception as exc:  # noqa: BLE001
                 write_error(
-                    f"{exc.__class__.__name__}[{self.__class__.__name__}]: Re-open to {self.file_path} failed: {exc}\n"  # noqa: E501
+                    f"{exc.__class__.__name__}[{self.__class__.__name__}]: Re-open to {self.file_path} failed: {exc}"  # noqa: E501
                 )

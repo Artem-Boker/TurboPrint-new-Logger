@@ -1,24 +1,20 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from turboprint_logger.core.config import Config
 from turboprint_logger.core.levels import Level, LevelType
 from turboprint_logger.core.logger._typing import _LoggerBaseState
 from turboprint_logger.core.logger.managers import LoggerManagersState
-from turboprint_logger.core.record import Record
 from turboprint_logger.exceptions.core.levels import (
     InvalidLevelError,
     InvalidLevelTypeError,
 )
-from turboprint_logger.interfaces import Handler
-from turboprint_logger.utils.std import write_error
 
 if TYPE_CHECKING:
-    from turboprint_logger.core.logger.base import Logger
+    pass
 
-__all__ = ("LoggerIntrospection", "apply_config")
+__all__ = ("apply_config",)
 
 
 def resolve_level(value: object) -> LevelType:
@@ -77,34 +73,3 @@ def apply_config(  # noqa: C901
 
     if config.status is not None:
         managers_state.status.logger.set(config.status)
-
-
-class LoggerIntrospection:
-    __slots__ = ("_managers_state",)
-
-    def __init__(self, logger: Logger) -> None:
-        self._managers_state = logger._managers_state
-
-    def __str__(self) -> str:
-        return (
-            f"{self.__class__.__name__}("
-            f"status={self._managers_state.status.logger.enabled})"
-        )
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__name__}(managers_state={self._managers_state!r})"
-
-    def dispatch_chain(self, record: Record) -> None:
-        if self._managers_state.status.handlers.get():
-            self.dispatch_handlers(self._managers_state.handlers, record)
-
-    @staticmethod
-    def dispatch_handlers(
-        handlers: Iterable[Handler],
-        record: Record,
-    ) -> None:
-        for handler in handlers:
-            try:
-                handler.handle(record.copy())
-            except Exception as exc:  # noqa: BLE001
-                write_error(f"{type(exc).__name__}[{type(handler).__name__}]: {exc}\n")

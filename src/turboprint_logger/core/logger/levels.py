@@ -44,24 +44,7 @@ class LoggerLevelMixin(_LoggerState):
             level, message, tags, flags, context, _get_frame(), exception_info
         )
 
-        record = self._processing.process_global(record)
-        if record is None:
-            return None
-
-        record = self._processing.process_record(record)
-        if record is None:
-            return None
-
-        self._managers_state.metrics.add(record.level)
-
-        if self._managers_state.status.global_handlers.get():
-            self._introspection.dispatch_handlers(
-                self._logger_state.container.globals.handlers, record
-            )
-
-        self._introspection.dispatch_chain(record)
-
-        return record
+        return self._processing.process(record)
 
     def debug(
         self,

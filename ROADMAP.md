@@ -86,7 +86,7 @@
       парсеры и фабрики.
 - [ ] CI-матрица Python 3.11–3.14: `pytest`, `ruff`, `ty`, `bandit`,
       `pip-audit`.
-- [ ] Добавить `Logger.shutdown()` и `Container.shutdown()`
+- [x] Добавить `Logger.shutdown()` и `Container.shutdown()`
       (идемпотентное закрытие всех обработчиков).
 - [ ] Реализовать `AttributeFilter` (точное совпадение без regex).
 - [ ] Добавить `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`.

@@ -13,8 +13,8 @@ class Processor(ABC):  # noqa: B024
     def start(self, record: Record) -> Record | None:
         return record
 
-    def end(self, record: Record) -> Record | None:
-        return record
+    def end(self, record: Record) -> None:  # noqa: ARG002
+        return None
 
     def __str__(self) -> str:
         return self.__class__.__name__

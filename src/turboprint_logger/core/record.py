@@ -6,8 +6,10 @@ from os import getpid
 from socket import gethostname
 from sys import _getframe
 from threading import get_ident
-from types import FrameType, TracebackType
-from typing import TYPE_CHECKING, Any
+from types import FrameType, MappingProxyType, TracebackType
+from typing import TYPE_CHECKING, Any, Literal
+
+from turboprint_logger.exceptions.core import RecordMutationError
 
 if TYPE_CHECKING:
     from turboprint_logger.core.levels import LevelType
@@ -18,6 +20,9 @@ __all__ = ("Record",)
 _HOSTNAME = gethostname()
 type ExcInfo = (
     tuple[type[BaseException], BaseException, TracebackType] | tuple[None, None, None]
+)
+_MUTABLE_FIELDS: frozenset[str] = frozenset(
+    {"message", "level", "context", "tags", "flags", "exception_info"}
 )
 
 
@@ -40,6 +45,7 @@ class Record:
     process_id: int = field(default_factory=getpid)
     thread_id: int = field(default_factory=get_ident)
     exception_info: ExcInfo = field(default=(None, None, None))
+    _record_mode: Literal["readonly", "mutable"] = field(default="readonly")
 
     @property
     def enabled_flags(self) -> set[str]:
@@ -47,15 +53,52 @@ class Record:
 
     @property
     def disabled_flags(self) -> set[str]:
-        return {name for name, enabled in self.flags.items() if not enabled}
+        return {name for name, disabled in self.flags.items() if not disabled}
+
+    @property
+    def record_mode(self) -> Literal["readonly", "mutable"]:
+        return self._record_mode
+
+    def lock(self) -> None:
+        object.__setattr__(self, "_record_mode", "readonly")
+        object.__setattr__(self, "context", MappingProxyType(self.context))
+        object.__setattr__(self, "flags", MappingProxyType(self.flags))
+        object.__setattr__(self, "tags", frozenset(self.tags))
+
+    def unlock(self) -> None:
+        object.__setattr__(self, "_record_mode", "mutable")
+        object.__setattr__(self, "context", dict(self.context))
+        object.__setattr__(self, "flags", dict(self.flags))
+        object.__setattr__(self, "tags", set(self.tags))
 
     def copy(self) -> Record:
         return replace(
             self,
             context=self.context.copy(),
             tags=self.tags.copy(),
+            flags=self.flags.copy(),
             exception_info=tuple(self.exception_info),
         )
+
+    def __setattr__(self, name: str, value: object) -> None:
+        if name == "_record_mode":
+            if value not in {"readonly", "mutable"}:
+                msg = f"Invalid record mode: {value}"
+                raise ValueError(msg)
+            object.__setattr__(self, name, value)
+            return
+
+        if getattr(self, "_record_mode", None) is None:
+            object.__setattr__(self, name, value)
+            return
+
+        if self.record_mode == "readonly":
+            msg = f"Cannot set {name!r}: record is read-only"
+            raise RecordMutationError(msg)
+        if name not in _MUTABLE_FIELDS:
+            msg = f"Processors cannot set {name!r}: field is immutable"
+            raise RecordMutationError(msg)
+        object.__setattr__(self, name, value)
 
     def __copy__(self) -> Record:
         return self.copy()

@@ -30,7 +30,7 @@ class CallableFilter(Filter):
         except Exception as exc:
             if self._on_error == "raise":
                 raise
-            write_error(f"{type(exc).__name__}[CallableFilter]: {exc}\n")
+            write_error(f"{type(exc).__name__}[CallableFilter]: {exc}")
             return self._on_error == "pass"
 
         return bool(result)

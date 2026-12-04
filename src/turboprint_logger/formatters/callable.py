@@ -30,8 +30,8 @@ class CallableFormatter(Formatter):
                     return self._on_error(record, exc)
                 except Exception as inner:  # noqa: BLE001
                     write_error(
-                        f"{type(inner).__name__}[CallableFormatter.on_error]: {inner}\n"
+                        f"{type(inner).__name__}[CallableFormatter.on_error]: {inner}"
                     )
-            write_error(f"{type(exc).__name__}[CallableFormatter]: {exc}\n")
+            write_error(f"{type(exc).__name__}[CallableFormatter]: {exc}")
             return f"<formatter_error: {type(exc).__name__}: {exc}>"
         return result

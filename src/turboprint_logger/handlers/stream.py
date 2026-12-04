@@ -39,7 +39,7 @@ class StreamHandler(Handler):
                 self.stream.write(formatter.format(record) + "\n")
             except Exception as exc:  # noqa: BLE001
                 write_error(
-                    f"{exc.__class__.__name__}[{self.__class__.__name__}]: Failed to write to stream: {exc}\n"  # noqa: E501
+                    f"{exc.__class__.__name__}[{self.__class__.__name__}]: Failed to write to stream: {exc}"  # noqa: E501
                 )
 
     def close(self) -> None:

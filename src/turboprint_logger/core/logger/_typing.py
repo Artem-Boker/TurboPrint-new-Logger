@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from turboprint_logger.core.container import Container
     from turboprint_logger.core.logger.base import Logger
-    from turboprint_logger.core.logger.introspection import LoggerIntrospection
     from turboprint_logger.core.logger.managers import LoggerManagersState
     from turboprint_logger.core.logger.processing import LoggerProcessing
 
@@ -44,4 +43,3 @@ class _LoggerState(ABC):
     _logger_state: _LoggerBaseState
     _managers_state: LoggerManagersState
     _processing: LoggerProcessing
-    _introspection: LoggerIntrospection

@@ -19,7 +19,7 @@ from .plugins import (
     PluginNotFoundError,
     PluginTypeError,
 )
-from .record import RecordException
+from .record import RecordException, RecordMutationError
 
 __all__ = (
     "ContainerException",
@@ -40,4 +40,5 @@ __all__ = (
     "PluginNotFoundError",
     "PluginTypeError",
     "RecordException",
+    "RecordMutationError",
 )

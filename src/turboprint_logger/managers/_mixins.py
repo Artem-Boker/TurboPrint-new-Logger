@@ -118,6 +118,13 @@ class CollectionMixin(TemporaryMixin[T]):
         with self._lock:
             self._items.clear()
 
+    def copy(self) -> CollectionMixin[T]:
+        with self._lock:
+            return CollectionMixin(*self._items)
+
+    def __copy__(self) -> CollectionMixin[T]:
+        return self.copy()
+
     def __len__(self) -> int:
         with self._lock:
             return len(self._items)
@@ -165,6 +172,13 @@ class ItemMixin(TemporaryMixin[T]):
     def set(self, item: T) -> None:
         with self._lock:
             self._item = item
+
+    def copy(self) -> ItemMixin[T]:
+        with self._lock:
+            return ItemMixin(self._item)
+
+    def __copy__(self) -> ItemMixin[T]:
+        return self.copy()
 
     def __str__(self) -> str:
         return f"{self.__class__.__name__}(item={self._item!s})"

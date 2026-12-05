@@ -40,6 +40,13 @@ class StatusComponent(TemporaryMixin[bool]):
         with self._lock:
             self._enabled = False
 
+    def copy(self) -> StatusComponent:
+        with self._lock:
+            return StatusComponent(status=self.enabled)
+
+    def __copy__(self) -> StatusComponent:
+        return self.copy()
+
     def __bool__(self) -> bool:
         with self._lock:
             return self._enabled
@@ -68,6 +75,18 @@ class StatusManager:
         self.filters = StatusComponent(status=filters)
         self.global_handlers = StatusComponent(status=global_handlers)
         self.global_filters = StatusComponent(status=global_filters)
+
+    def copy(self) -> StatusManager:
+        return StatusManager(
+            logger=self.logger.enabled,
+            handlers=self.handlers.enabled,
+            filters=self.filters.enabled,
+            global_handlers=self.global_handlers.enabled,
+            global_filters=self.global_filters.enabled,
+        )
+
+    def __copy__(self) -> StatusManager:
+        return self.copy()
 
     def __str__(self) -> str:
         return f"{self.__class__.__name__}({self.logger.enabled})"

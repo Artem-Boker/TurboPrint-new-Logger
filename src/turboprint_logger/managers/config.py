@@ -247,6 +247,8 @@ class ConfigManager:
                 logger.context.clear()
             if "tags" in spec:
                 logger.tags.clear()
+            if "flags" in spec:
+                logger.flags.clear()
 
         if "level" in spec:
             logger.level.set(self._as_level(spec["level"]))
@@ -324,6 +326,15 @@ class ConfigManager:
                 logger.tags.add(*[str(tag) for tag in tags])
             else:
                 logger.tags.add(*[str(tag) for tag in tags])
+
+        if "flags" in spec:
+            flags = spec["flags"]
+            if not isinstance(flags, dict):
+                msg = "Logger key 'flags' must be a dict"
+                raise ConfigSpecError(msg)
+            logger.flags.update(
+                **{str(key): bool(value) for key, value in flags.items()}
+            )
 
     def _build_component(self, kind: str, spec: str | dict[str, Any]) -> object:
         with self._lock:

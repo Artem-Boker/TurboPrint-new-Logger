@@ -15,7 +15,7 @@ class CallbackProcessor(Processor):
         self,
         *,
         on_start: Callable[[Record], Record | None] | None = None,
-        on_end: Callable[[Record], Record | None] | None = None,
+        on_end: Callable[[Record], None] | None = None,
     ) -> None:
         self._on_start = on_start
         self._on_end = on_end
@@ -25,7 +25,6 @@ class CallbackProcessor(Processor):
             return self._on_start(record)
         return record
 
-    def end(self, record: Record) -> Record | None:
+    def end(self, record: Record) -> None:
         if self._on_end:
-            return self._on_end(record)
-        return record
+            self._on_end(record)

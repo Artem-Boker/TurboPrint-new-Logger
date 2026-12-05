@@ -34,6 +34,14 @@ class LocaleManager(TemporaryMixin[_SUPPORTED_LANGUAGES]):
         finally:
             cls.set(cls._thread_local.stack.pop())
 
+    def copy(self) -> LocaleManager:
+        manager = LocaleManager()
+        manager.set(self.get())
+        return manager
+
+    def __copy__(self) -> LocaleManager:
+        return self.copy()
+
     def __str__(self) -> str:
         return f'{self.__class__.__name__}(locale="{self.get()}")'
 

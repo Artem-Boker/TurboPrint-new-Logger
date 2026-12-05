@@ -54,6 +54,15 @@ class MetricsManager:
             else:
                 self._metrics.clear()
 
+    def copy(self) -> MetricsManager:
+        with self._lock:
+            manager = MetricsManager()
+            manager._metrics = self._metrics.copy()
+            return manager
+
+    def __copy__(self) -> MetricsManager:
+        return self.copy()
+
     def __str__(self) -> str:
         return f"{self.__class__.__name__}(total_metrics={self.total()})"
 

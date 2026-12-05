@@ -50,6 +50,12 @@ class ContextManager(TemporaryMixin[dict]):
     def items(self) -> list[tuple[str, Any]]:
         return list(self._snapshot().items())
 
+    def copy(self) -> ContextManager:
+        return ContextManager(**self.get())
+
+    def __copy__(self) -> ContextManager:
+        return self.copy()
+
     def __iter__(self) -> Iterator[tuple[str, Any]]:
         return iter(list(self._snapshot().items()))
 

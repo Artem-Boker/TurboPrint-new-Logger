@@ -15,10 +15,10 @@ __all__ = ("FlagsManager",)
 class FlagsManager(TemporaryMixin[dict[str, bool]]):
     __slots__ = ("_defaults", "_lock", "_var")
 
-    def __init__(self, **defaults: bool) -> None:
+    def __init__(self, **flags: bool) -> None:
         self._lock = RLock()
         self._defaults: dict[str, bool] = {
-            normalize_flag_key(key): bool(value) for key, value in defaults.items()
+            normalize_flag_key(key): bool(value) for key, value in flags.items()
         }
         self._var: ContextVar[dict[str, bool]] = ContextVar(
             f"turboprint_flags_{id(self)}", default=self._defaults
@@ -31,15 +31,17 @@ class FlagsManager(TemporaryMixin[dict[str, bool]]):
         self._var.set(self._defaults)
 
     def update(self, **flags: bool) -> None:
-        current = self._var.get()
-        self._var.set(
-            {
-                **current,
-                **{
-                    normalize_flag_key(key): bool(value) for key, value in flags.items()
-                },
-            }
-        )
+        with self._lock:
+            current = self._var.get()
+            self._var.set(
+                {
+                    **current,
+                    **{
+                        normalize_flag_key(key): bool(value)
+                        for key, value in flags.items()
+                    },
+                }
+            )
 
     def values(self) -> list[bool]:
         return list(self._var.get().values())
@@ -56,6 +58,12 @@ class FlagsManager(TemporaryMixin[dict[str, bool]]):
             return current[name]
         return self._defaults.get(name, False) if default is None else bool(default)
 
+    def copy(self) -> FlagsManager:
+        return FlagsManager(**self._var.get())
+
+    def __copy__(self) -> FlagsManager:
+        return self.copy()
+
     def __contains__(self, name: str) -> bool:
         return name in self._var.get()
 
@@ -67,30 +75,36 @@ class FlagsManager(TemporaryMixin[dict[str, bool]]):
         return self._var.get()[key]
 
     def __delitem__(self, key: str) -> None:
-        key = normalize_flag_key(key)
-        current = self._var.get()
-        if key not in current:
-            raise ItemNotFoundError(key)
-        current.pop(key)
-        self._var.set(current)
+        with self._lock:
+            key = normalize_flag_key(key)
+            current = self._var.get()
+            if key not in current:
+                raise ItemNotFoundError(key)
+            current.pop(key)
+            self._var.set(current)
 
     def __setitem__(self, key: str, value: bool) -> None:
-        key = normalize_flag_key(key)
-        current = self._var.get()
-        self._var.set({**current, key: value})
+        with self._lock:
+            key = normalize_flag_key(key)
+            current = self._var.get()
+            self._var.set({**current, key: value})
 
     @contextmanager
     def temporary(self, *, replace: bool = False, **items: bool):  # noqa: ANN201
-        if replace:
-            new = {normalize_flag_key(key): bool(value) for key, value in items.items()}
-        else:
-            current = self._var.get()
-            new = {
-                **current,
-                **{
+        with self._lock:
+            if replace:
+                new = {
                     normalize_flag_key(key): bool(value) for key, value in items.items()
-                },
-            }
+                }
+            else:
+                current = self._var.get()
+                new = {
+                    **current,
+                    **{
+                        normalize_flag_key(key): bool(value)
+                        for key, value in items.items()
+                    },
+                }
         token = self._var.set(new)
         try:
             yield

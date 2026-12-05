@@ -12,13 +12,15 @@ class TagFilter(Filter):
     __slots__ = ("check", "exclude", "include")
 
     def __init__(
-        self, *, include: Iterable[str], exclude: Iterable[str], match_all: bool = True
+        self,
+        *,
+        include: Iterable[str] | None = None,
+        exclude: Iterable[str] | None = None,
     ) -> None:
-        self.include = include
-        self.exclude = exclude
-        self.check = all if match_all else any
+        self.include: list[str] = list(include or [])
+        self.exclude: list[str] = list(exclude or [])
 
     def filter(self, record: Record) -> bool:
-        includes = self.check(tag in record.tags for tag in self.include)
-        excludes = self.check(tag in record.tags for tag in self.exclude)
+        includes = all(tag in record.tags for tag in self.include)
+        excludes = any(tag in record.tags for tag in self.exclude)
         return includes and not excludes

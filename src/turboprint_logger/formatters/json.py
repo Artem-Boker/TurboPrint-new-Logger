@@ -84,6 +84,8 @@ class JSONFormatter(Formatter):
         if self.include:
             data = {key: value for key, value in data.items() if key in self.include}
 
+        data = {key: value for key, value in data.items() if not key.startswith("_")}
+
         if JSON_MODULE == "orjson":
             return orjson.dumps(  # pyright: ignore[reportPossiblyUnboundVariable]
                 data, default=self._default_serializer, option=self._orjson_option

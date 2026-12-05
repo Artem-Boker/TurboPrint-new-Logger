@@ -54,9 +54,6 @@ _STANDARD_RECORD_ATTRS: frozenset[str] = frozenset(
     }
 )
 
-# Ключи из record, которые передаются в tp-логгер как именованные аргументы.
-_KWARG_KEYS = ("tags", "context", "extra")
-
 _INSTALLED: WeakSet[LoggingAdapter] = WeakSet()
 
 
@@ -120,15 +117,14 @@ class LoggingAdapter(logging.Handler):
 
         # Информация o6 исключении.
         if record.exc_info is not None:
-            kwargs["exc_info"] = record.exc_info
+            kwargs["exception_info"] = record.exc_info
 
-        # Явные поля tp-логгера: теги, контекст, произвольный extra.
-        for key in _KWARG_KEYS:
-            if key in raw:
-                kwargs[key] = raw.pop(key)
-
-        # Всё остальное — как обычные extra-поля.
-        kwargs["extra"] = {**raw, **kwargs.pop("extra", {})}
+        # Всё остальное — как обычные context-поля.
+        kwargs["context"] = {
+            **raw,
+            **raw.pop("extra", {}),
+            **raw.pop("context", {}),
+        }
         return kwargs
 
 

@@ -86,18 +86,13 @@ class FileHandler(Handler):
                 return
             if self._timer is not None:
                 self._timer.cancel()
-            timer = Timer(interval=self.flush_interval, function=self._flush)
+            timer = Timer(
+                interval=self.flush_interval,
+                function=lambda: (self.flush(), self._schedule_flush()),
+            )
             timer.daemon = True
             self._timer = timer
             timer.start()
-
-    def _flush(self) -> None:
-        with self._lock:
-            if self._closed:
-                return
-            if self._file and not self._file.closed:
-                self._file.flush()
-            self._schedule_flush()
 
     def _open_file(self) -> None:
         with self._lock:
@@ -110,6 +105,13 @@ class FileHandler(Handler):
             except Exception as exc:
                 msg = f"Could not open file {self.file_path}: {exc}"
                 raise FileOpenError(msg) from exc
+
+    def flush(self) -> None:
+        with self._lock:
+            if self._closed:
+                return
+            if self._file and not self._file.closed:
+                self._file.flush()
 
     def reopen(self) -> None:
         with self._lock:

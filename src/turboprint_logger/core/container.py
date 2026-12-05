@@ -270,9 +270,11 @@ class Container:
 
 
 _DEFAULT_CONTAINER = Container._create(_DEFAULT_CONTAINER_NAME)
-_DEFAULT_CONTAINER.defaults.handlers.add(StreamHandler())
-_DEFAULT_CONTAINER.defaults.formatter.set(SimpleFormatter(colored=True))
-_DEFAULT_CONTAINER.defaults.level.set(Level.ERROR)
+_DEFAULT_CONTAINER.defaults.handlers.add(
+    StreamHandler(formatter=SimpleFormatter(colored=True))
+)
+_DEFAULT_CONTAINER.defaults.formatter.set(SimpleFormatter(colored=False))
+_DEFAULT_CONTAINER.defaults.level.set(Level.INFO)
 
 
 def get_default_container() -> Container:

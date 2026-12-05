@@ -13,7 +13,7 @@ class SamplingFilter(Filter):
     __slots__ = ("rate",)
 
     def __init__(self, rate: float) -> None:
-        if 0 > rate > 1:
+        if not 0 <= rate <= 1:
             msg = f"Invalid sampling rate: {rate}"
             raise SamplingRateError(msg)
         self.rate = rate

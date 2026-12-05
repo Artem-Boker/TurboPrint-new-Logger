@@ -6,6 +6,7 @@ from time import time
 from turboprint_logger.core.record import Record
 from turboprint_logger.exceptions.filters import InvalidRateLimitError
 from turboprint_logger.interfaces import Filter
+from turboprint_logger.utils.record import get_string_record_field
 
 __all__ = ("RateLimitFilter",)
 
@@ -35,7 +36,7 @@ class RateLimitFilter(Filter):
         self._evict_after = self.capacity / self.rate * self.per * 2
 
     def filter(self, record: Record) -> bool:
-        key = self._get_key(record)
+        key = get_string_record_field(record, self.key) if self.key else "__default__"
         now = time()
         with self._lock:
             if key not in self._buckets:
@@ -66,14 +67,3 @@ class RateLimitFilter(Filter):
                 self._buckets.pop(k)
 
             return False
-
-    def _get_key(self, record: Record) -> str:
-        if self.key is None:
-            return "__default__"
-        if self.key == "logger_name":
-            return record.logger.name
-        if self.key == "level":
-            return record.level.name
-        if self.key == "file":
-            return record.file
-        return self.key

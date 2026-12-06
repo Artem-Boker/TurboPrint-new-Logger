@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from datetime import UTC, datetime
 from os import getpid
 from socket import gethostname
@@ -79,6 +79,13 @@ class Record:
             flags=self.flags.copy(),
             exception_info=tuple(self.exception_info),
         )
+
+    def to_dict(self) -> dict[str, Any]:
+        data = {}
+        for f in fields(self):
+            value = getattr(self, f.name)
+            data[f.name] = value
+        return data
 
     def __setattr__(self, name: str, value: object) -> None:
         if name == "_record_mode":

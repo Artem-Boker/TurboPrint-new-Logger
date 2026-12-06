@@ -19,11 +19,6 @@ dependencies = [
     "emoji>=2.16.0",
 ]
 
-[project.optional-dependencies]
-json = ["ujson>=6.1.0", "msgspec>=0.23.0", "orjson>=3.13.0"]
-config = ["pyyaml>=6.0.4"]
-all = ["turboprint-logger[json,config]>=0.4.1"]
-
 [dependency-groups]
 builds = ["uv-build>=0.13.13"]
 dev = [

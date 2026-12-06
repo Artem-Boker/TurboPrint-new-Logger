@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .base import TurboPrintException
+from .base import LibraryImportError, TurboPrintException
 from .core import CoreException
 from .decorators import DecoratorException
 from .filters import FilterException
@@ -20,6 +20,7 @@ __all__ = (
     "HandlerException",
     "IntegrationException",
     "InterfaceException",
+    "LibraryImportError",
     "ManagerException",
     "ProcessorException",
     "TurboPrintException",

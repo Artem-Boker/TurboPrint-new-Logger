@@ -5,6 +5,7 @@ from .callable import CallableFilter
 from .composite import CompositeFilter
 from .context import ContextFilter
 from .cooldown import CooldownFilter
+from .deduplication import DeduplicationFilter
 from .exception import ExceptionFilter
 from .flag import FlagFilter
 from .level import LevelFilter
@@ -21,6 +22,7 @@ __all__ = (
     "CompositeFilter",
     "ContextFilter",
     "CooldownFilter",
+    "DeduplicationFilter",
     "ExceptionFilter",
     "FlagFilter",
     "LevelFilter",

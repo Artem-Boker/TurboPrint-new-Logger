@@ -6,6 +6,11 @@ build-backend = "uv_build"
 Homepage = "https://github.com/Artem-Boker/TurboPrint-logger"
 Repository = "https://github.com/Artem-Boker/TurboPrint-logger.git"
 
+[project.scripts]
+turboprint = "turboprint_logger.cli.main:main"
+tp = "turboprint_logger.cli.main:main"
+
+
 [project]
 name = "TurboPrint-logger"
 version = "0.4.1"
@@ -17,6 +22,14 @@ requires-python = ">=3.14"
 dependencies = [
     "colorama>=0.4.6",
     "emoji>=2.16.0",
+    "markupsafe>=3.0.4",
+]
+
+
+[project.optional-dependencies]
+cli = [
+    "rich>=15.0.0",
+    "typer>=0.29.3",
 ]
 
 [dependency-groups]

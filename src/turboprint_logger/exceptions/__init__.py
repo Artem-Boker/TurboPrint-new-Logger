@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .base import LibraryImportError, TurboPrintException
+from .cli import CliException
 from .core import CoreException
 from .decorators import DecoratorException
 from .filters import FilterException
@@ -13,6 +14,7 @@ from .processors import ProcessorException
 from .utils import UtilsException
 
 __all__ = (
+    "CliException",
     "CoreException",
     "DecoratorException",
     "FilterException",

@@ -4,7 +4,7 @@ from threading import Lock
 from typing import Any, cast
 
 from colorama import Fore, Style
-from emoji import EMOJI_DATA, STATUS, emojize, purely_emoji
+from emoji import emojize, purely_emoji
 
 from turboprint_logger.exceptions.core import (
     InvalidLevelColorError,
@@ -17,12 +17,6 @@ from turboprint_logger.exceptions.utils import InvalidLevelNameError
 from turboprint_logger.utils.normalizers import normalize_level_name
 
 __all__ = ("Level", "LevelType")
-
-
-def _requires_trailing_space(emoji_type: str) -> bool:
-    base_emoji = emoji_type.replace("\ufe0f", "")
-    status = EMOJI_DATA.get(base_emoji, {}).get("status")
-    return status == STATUS["unqualified"]
 
 
 class LevelType:
@@ -65,13 +59,8 @@ class LevelType:
         else:
             self._raw_emoji = None
         if self._raw_emoji:
-            _emoji_type = emojize(
+            self._emoji = emojize(
                 self._raw_emoji, variant="emoji_type", language="alias"
-            )
-            self._emoji = (
-                f"{_emoji_type} "
-                if _requires_trailing_space(_emoji_type)
-                else _emoji_type
             )
         else:
             self._emoji = None

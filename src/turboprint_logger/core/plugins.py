@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from importlib.metadata import entry_points
 from threading import RLock
-from typing import Any, TypeVar
+from typing import Any
 
 from turboprint_logger.exceptions.core import (
     PluginAlreadyRegisteredError,
@@ -24,11 +24,6 @@ __all__ = (
     "register_handler",
     "register_processor",
 )
-
-_HANDLER = TypeVar("_HANDLER", bound=type[Handler])
-_FILTER = TypeVar("_FILTER", bound=type[Filter])
-_FORMATTER = TypeVar("_FORMATTER", bound=type[Formatter])
-_PROCESSOR = TypeVar("_PROCESSOR", bound=type[Processor])
 
 _handlers_lock = RLock()
 _filters_lock = RLock()
@@ -79,7 +74,7 @@ def _get[T: type[Handler | Filter | Formatter | Processor]](
         raise PluginNotFoundError(msg) from None
 
 
-def register_handler(name: str | None = None) -> Callable[[_HANDLER], _HANDLER]:
+def register_handler[T: type[Handler]](name: str | None = None) -> Callable[[T], T]:
     return _register(Handler, _handlers_lock, _handlers, name)  # pyright: ignore[reportReturnType]
 
 
@@ -87,7 +82,7 @@ def get_handler(name: str) -> type[Handler]:
     return _get(_handlers, Handler, name)
 
 
-def register_filter(name: str | None = None) -> Callable[[_FILTER], _FILTER]:
+def register_filter[T: type[Filter]](name: str | None = None) -> Callable[[T], T]:
     return _register(Filter, _filters_lock, _filters, name)  # pyright: ignore[reportReturnType]
 
 
@@ -95,7 +90,7 @@ def get_filter(name: str) -> type[Filter]:
     return _get(_filters, Filter, name)
 
 
-def register_formatter(name: str | None = None) -> Callable[[_FORMATTER], _FORMATTER]:
+def register_formatter[T: type[Formatter]](name: str | None = None) -> Callable[[T], T]:
     return _register(Formatter, _formatters_lock, _formatters, name)  # pyright: ignore[reportReturnType]
 
 
@@ -103,7 +98,7 @@ def get_formatter(name: str) -> type[Formatter]:
     return _get(_formatters, Formatter, name)
 
 
-def register_processor(name: str | None = None) -> Callable[[_PROCESSOR], _PROCESSOR]:
+def register_processor[T: type[Processor]](name: str | None = None) -> Callable[[T], T]:
     return _register(Processor, _processors_lock, _processors, name)  # pyright: ignore[reportReturnType]
 
 

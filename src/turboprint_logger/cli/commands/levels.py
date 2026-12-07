@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from itertools import batched
+from typing import Annotated
 
 from colorama import Style
 from rich.console import Console
@@ -12,14 +13,14 @@ from turboprint_logger import Level
 
 __all__ = ("app", "levels")
 
-app = Typer(help="вывод всех уровней")
+app = Typer(help="вывод уровней")
 console = Console()
 
 
 @app.callback(invoke_without_command=True)
 def levels(
     *,
-    columns: int = Option(3, "--columns", help="количество столбцов"),
+    columns: Annotated[int, Option(help="количество столбцов")] = 3,
 ) -> None:
     table = Table(
         *[

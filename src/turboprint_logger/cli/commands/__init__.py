@@ -1,5 +1,13 @@
 from __future__ import annotations
 
-from . import levels
+from . import generate, inspect, levels, migrate, validate, version, watch
 
-__all__ = ("levels",)
+__all__ = (
+    "generate",
+    "inspect",
+    "levels",
+    "migrate",
+    "validate",
+    "version",
+    "watch",
+)

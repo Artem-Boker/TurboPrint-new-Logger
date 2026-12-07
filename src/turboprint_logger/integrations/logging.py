@@ -5,6 +5,7 @@ import logging
 from typing import Any
 from weakref import WeakSet
 
+from turboprint_logger.core.container import Container
 from turboprint_logger.core.levels import Level, LevelType
 from turboprint_logger.core.logger import Logger
 
@@ -55,6 +56,7 @@ _STANDARD_RECORD_ATTRS: frozenset[str] = frozenset(
 )
 
 _INSTALLED: WeakSet[LoggingAdapter] = WeakSet()
+_ADAPTER_CONTAINER: Container = Container._create("logging")
 
 
 class LoggingAdapter(logging.Handler):

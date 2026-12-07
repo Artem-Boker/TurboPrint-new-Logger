@@ -27,7 +27,7 @@ log.formatter.remove(formatter)  # вернуть значение по умол
 | `JSONFormatter`     | JSON-строка; `include`, `exclude`, `rename`, `sort_keys` |
 | `PlainFormatter`    | только текст сообщения                                   |
 | `RegexFormatter`    | замена по регулярному выражению                          |
-| `CallableFormatter` | ваша функция `Record -> str`                             |
+| `CallbackFormatter` | ваша функция `Record -> str`                             |
 
 ## SimpleFormatter
 
@@ -68,12 +68,12 @@ JSONFormatter(sort_keys=True)
 Быстрые бэкенды (`orjson`, `msgspec`, `ujson`) ставятся с extra `json`;
 без них используется стандартный `json`.
 
-## CallableFormatter
+## CallbackFormatter
 
 ```python
-from turboprint_logger.formatters import CallableFormatter
+from turboprint_logger.formatters import CallbackFormatter
 
-fmt = CallableFormatter(
+fmt = CallbackFormatter(
     lambda record: f"{record.level_name} :: {record.message} {record.context or ''}"
 )
 log.formatter.set(fmt)

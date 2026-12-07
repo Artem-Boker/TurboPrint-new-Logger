@@ -6,10 +6,10 @@ from turboprint_logger.core.record import Record
 from turboprint_logger.interfaces import Formatter
 from turboprint_logger.utils.std import write_error
 
-__all__ = ("CallableFormatter",)
+__all__ = ("CallbackFormatter",)
 
 
-class CallableFormatter(Formatter):
+class CallbackFormatter(Formatter):
     __slots__ = ("_fn", "_on_error")
 
     def __init__(
@@ -30,8 +30,8 @@ class CallableFormatter(Formatter):
                     return self._on_error(record, exc)
                 except Exception as inner:  # noqa: BLE001
                     write_error(
-                        f"{type(inner).__name__}[CallableFormatter.on_error]: {inner}"
+                        f"{type(inner).__name__}[CallbackFormatter.on_error]: {inner}"
                     )
-            write_error(f"{type(exc).__name__}[CallableFormatter]: {exc}")
+            write_error(f"{type(exc).__name__}[CallbackFormatter]: {exc}")
             return f"<formatter_error: {type(exc).__name__}: {exc}>"
         return result

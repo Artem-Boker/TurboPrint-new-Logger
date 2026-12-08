@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from turboprint_logger.exceptions.filters.base import FilterException
 
-__all__ = ("CallableFilterException",)
+__all__ = ("CallbackFilterException",)
 
 
-class CallableFilterException(FilterException):
+class CallbackFilterException(FilterException):
     """Base exception for all callable filter exceptions."""

@@ -7,12 +7,12 @@ from turboprint_logger.core.record import Record
 from turboprint_logger.interfaces import Filter
 from turboprint_logger.utils.std import write_error
 
-__all__ = ("CallableFilter",)
+__all__ = ("CallbackFilter",)
 
 _ErrorMode = Literal["pass", "drop", "raise"]
 
 
-class CallableFilter(Filter):
+class CallbackFilter(Filter):
     __slots__ = ("_fn", "_on_error")
 
     def __init__(
@@ -30,7 +30,7 @@ class CallableFilter(Filter):
         except Exception as exc:
             if self._on_error == "raise":
                 raise
-            write_error(f"{type(exc).__name__}[CallableFilter]: {exc}")
+            write_error(f"{type(exc).__name__}[CallbackFilter]: {exc}")
             return self._on_error == "pass"
 
         return bool(result)

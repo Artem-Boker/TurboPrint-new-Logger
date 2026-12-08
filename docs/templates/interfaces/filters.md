@@ -53,5 +53,5 @@ log.filters.add(filt1 | filt2)          # ИЛИ
 - Если фильтр хранит состояние (как `RateLimitFilter` — token bucket,
   `CooldownFilter`), защищайте его блокировкой: записи идут из разных потоков.
 - Для объединения нескольких условий можно наследовать `CompositeFilter`
-  (режимы И / ИЛИ) или использовать `CallableFilter` для простой функции
+  (режимы И / ИЛИ) или использовать `CallbackFilter` для простой функции
   `Record -> bool`.

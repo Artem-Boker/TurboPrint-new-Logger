@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from .attribute import AttributeFilter
-from .callable import CallableFilter
+from .callback import CallbackFilter
 from .composite import CompositeFilter
 from .context import ContextFilter
 from .cooldown import CooldownFilter
@@ -18,7 +18,7 @@ from .time import TimeFilter
 
 __all__ = (
     "AttributeFilter",
-    "CallableFilter",
+    "CallbackFilter",
     "CompositeFilter",
     "ContextFilter",
     "CooldownFilter",

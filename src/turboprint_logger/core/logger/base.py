@@ -85,14 +85,9 @@ class Logger(
         config: Config | None = None,
         container: Container | None = None,
     ) -> Logger:
-        container = container or get_default_container()
         name = normalize_logger_name(name)
-        existing = container._loggers.get(name)
-        if existing is not None:
-            return existing
-        logger = Logger._create(name, config, container)
-        container._loggers[name] = logger
-        return logger
+        container = container or get_default_container()
+        return container.get_logger(name, config)
 
     @classmethod
     def _create(cls, name: str, config: Config | None, container: Container) -> Logger:

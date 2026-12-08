@@ -7,8 +7,8 @@ __all__ = ("main",)
 
 def main() -> None:
     try:
-        import rich  # pyright: ignore[reportMissingImports] # noqa: F401, PLC0415  # ty: ignore[import-not-found]
-        import typer  # pyright: ignore[reportMissingImports] # noqa: F401, PLC0415  # ty: ignore[import-not-found]
+        import rich  # pyright: ignore[reportMissingImports] # noqa: F401, PLC0415
+        import typer  # pyright: ignore[reportMissingImports] # noqa: F401, PLC0415
     except ImportError as exc:
         msg = "cli extra libraries is not installed"
         raise LibraryImportError(msg) from exc

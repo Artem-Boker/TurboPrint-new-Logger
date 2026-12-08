@@ -105,13 +105,20 @@ class LoggerProcessing:
                 global_manager.status.filters and self._logger.status.filters
             ) or not self._apply_filters(record, self._logger.filters.get()):
                 return None
-            # 4. local handlers
+            self._managers_state.metrics.add(record.level)
+            # 4. global handlers
+            if (
+                global_manager.status.global_handlers
+                and self._logger.status.global_handlers
+            ):
+                self._apply_handlers(record, global_manager.handlers.get())
+            # 5. local handlers
             if global_manager.status.handlers and self._logger.status.handlers:
                 self._apply_handlers(record, self._logger.handlers.get())
         except Exception as exc:  # noqa: BLE001
             write_error(f"Error processing record: {exc}")
         finally:
-            # 5. end processors
+            # 6. end processors
             for processor in reversed(applied_processors):
                 try:
                     processor.end(record)

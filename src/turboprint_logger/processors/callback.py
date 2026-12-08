@@ -13,7 +13,6 @@ class CallbackProcessor(Processor):
 
     def __init__(
         self,
-        *,
         on_start: Callable[[Record], Record | None] | None = None,
         on_end: Callable[[Record], None] | None = None,
     ) -> None:

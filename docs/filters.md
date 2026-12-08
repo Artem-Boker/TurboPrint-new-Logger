@@ -39,7 +39,7 @@ log.filters.clear()           # удалить все
 | `RateLimitFilter` | ограничение частоты (token bucket)                                 |
 | `CooldownFilter`  | не чаще одного раза за `cooldown` секунд                           |
 | `CompositeFilter` | объединяет фильтры по И / ИЛИ                                      |
-| `CallableFilter`  | ваша функция `Record -> bool`                                      |
+| `CallbackFilter`  | ваша функция `Record -> bool`                                      |
 
 ## Примеры
 

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from turboprint_logger.cli.base import register_commands
 from turboprint_logger.exceptions.base import LibraryImportError
 
 __all__ = ("start",)
@@ -18,6 +17,7 @@ class Main:
 
     def start(self) -> None:
         from turboprint_logger.cli import commands  # noqa: PLC0415
+        from turboprint_logger.cli.base import register_commands  # noqa: PLC0415
 
         self.app = self.Typer(
             invoke_without_command=True,

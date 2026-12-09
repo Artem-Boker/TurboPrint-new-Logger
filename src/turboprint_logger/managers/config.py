@@ -220,7 +220,7 @@ class ConfigManager:
                     self.load_file(path)
                 except Exception as exc:  # noqa: BLE001
                     write_error(
-                        f"{exc.__class__.__name__}[ConfigManager]: "
+                        f"{exc.__class__.__name__}[{self.__class__.__name__}]: "
                         f"Auto-reload failed for {path}: {exc}"
                     )
                 else:

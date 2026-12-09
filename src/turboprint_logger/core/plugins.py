@@ -120,15 +120,15 @@ def load_entry_points(*, silent: bool = True) -> dict[str, list[str]]:
                 if not silent:
                     raise
                 write_error(
-                    f"[turboprint_logger] Failed to load entry point "
+                    f"Failed to load entry point "
                     f"'{ep.name}' from group '{group}': "
-                    f"{type(exc).__name__}: {exc}\n"
+                    f"{type(exc).__name__}: {exc}"
                 )
                 continue
 
             if not (isinstance(cls, type) and issubclass(cls, base_type)):
                 msg = (
-                    f"[turboprint_logger] Entry point '{ep.name}' in group "
+                    f"Entry point '{ep.name}' in group "
                     f"'{group}' must be a subclass of {base_type.__name__}, "
                     f"got {cls!r}"
                 )
@@ -144,7 +144,7 @@ def load_entry_points(*, silent: bool = True) -> dict[str, list[str]]:
                         loaded[group].append(name)
                         continue
                     msg = (
-                        f"[turboprint_logger] Entry point '{name}' in group "
+                        f"Entry point '{name}' in group "
                         f"'{group}' conflicts with already registered "
                         f"{registry[name].__name__!r}"
                     )

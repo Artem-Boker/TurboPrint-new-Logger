@@ -7,5 +7,5 @@ from turboprint_logger.cli.commands import demo
 
 __all__ = ("app",)
 
-app = Typer(name="demo", help="демонстарция работы")
+app = Typer(name="demo", help="демонстарция работы", no_args_is_help=True)
 register_commands(demo, app)

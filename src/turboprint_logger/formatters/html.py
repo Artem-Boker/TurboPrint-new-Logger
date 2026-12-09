@@ -37,10 +37,5 @@ class HTMLFormatter(StructuredFormatter):
                 for key, value in data.items()
             )
             return f"<table>{rows}</table>"
-
-        if self.template == "pre":
-            data = JSONFormatter().format(record)
-            return f"<pre>{escape(str(data))!s}</pre>"
-
-        msg = f"Unknown template: {self.template}"
-        raise ValueError(msg)
+        data = JSONFormatter().format(record)
+        return f"<pre>{escape(str(data))!s}</pre>"

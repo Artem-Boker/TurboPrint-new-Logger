@@ -19,7 +19,7 @@ class CallbackFilter(Filter):
         self,
         fn: Callable[[Record], bool],
         *,
-        on_error: _ErrorMode = "pass",
+        on_error: _ErrorMode = "raise",
     ) -> None:
         self._fn = fn
         self._on_error = on_error
@@ -30,7 +30,7 @@ class CallbackFilter(Filter):
         except Exception as exc:
             if self._on_error == "raise":
                 raise
-            write_error(f"{type(exc).__name__}[CallbackFilter]: {exc}")
+            write_error(f"{type(exc).__name__}[{self.__class__.__name__}]: {exc}")
             return self._on_error == "pass"
 
         return bool(result)

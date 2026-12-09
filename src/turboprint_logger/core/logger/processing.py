@@ -67,14 +67,17 @@ class LoggerProcessing:
                 try:
                     extracted = value.__log__()
                 except Exception as exc:  # noqa: BLE001
-                    write_error(f"Error calling __log__ on {key!r}: {exc}")
+                    write_error(
+                        f"Error calling "
+                        f"{value.__class__.__name__}.__log__ on {key!r}: {exc}"
+                    )
                     continue
                 if isinstance(extracted, dict):
                     for sub_key, sub_value in extracted.items():
                         merged[f"{key}.{sub_key}"] = sub_value
                 else:
                     write_error(
-                        f"__log__ must return dict, got "
+                        f"{value.__class__.__name__}.__log__ must return dict, got "
                         f"{type(extracted).__name__} for key {key!r}"
                     )
             else:
@@ -123,7 +126,9 @@ class LoggerProcessing:
                 try:
                     processor.end(record)
                 except Exception as exc:  # noqa: BLE001
-                    write_error(f"Error ending processor {processor}: {exc}")
+                    write_error(
+                        f"Error ending processor {processor.__class__.__name__}: {exc}"
+                    )
         return record
 
     def _get_logger_chain(self) -> list[Logger]:
@@ -143,7 +148,9 @@ class LoggerProcessing:
             try:
                 result = processor.start(record)
             except Exception as exc:  # noqa: BLE001
-                write_error(f"Error starting processor {processor}: {exc}")
+                write_error(
+                    f"Error starting processor {processor.__class__.__name__}: {exc}"
+                )
                 result = None
             if result:
                 record = result
@@ -156,7 +163,7 @@ class LoggerProcessing:
                 if not filter.filter(record):
                     return False
             except Exception as exc:  # noqa: BLE001
-                write_error(f"Error applying filter {filter}: {exc}")
+                write_error(f"Error applying filter {filter.__class__.__name__}: {exc}")
         return True
 
     def _apply_handlers(self, record: Record, handlers: Iterable[Handler]) -> None:
@@ -164,4 +171,6 @@ class LoggerProcessing:
             try:
                 handler.handle(record)
             except Exception as exc:  # noqa: BLE001
-                write_error(f"Error handling record: {exc}")
+                write_error(
+                    f"Error applying handler {handler.__class__.__name__}: {exc}"
+                )

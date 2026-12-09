@@ -1,14 +1,10 @@
 from __future__ import annotations
 
-from rich.console import Console
 from typer import Typer
 
-__all__ = ("app", "watch")
+from turboprint_logger.cli.base import not_ready
 
-app = Typer(help="просмотр дерева зависимостей")
-console = Console()
+__all__ = ("app",)
 
-
-@app.callback(invoke_without_command=True)
-def watch() -> None:
-    console.print("to be continued...")
+app = Typer(help="дерево зависимостей")
+not_ready(app)

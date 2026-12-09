@@ -7,8 +7,8 @@ Homepage = "https://github.com/Artem-Boker/TurboPrint-logger"
 Repository = "https://github.com/Artem-Boker/TurboPrint-logger.git"
 
 [project.scripts]
-turboprint = "turboprint_logger.cli.main:main"
-tp = "turboprint_logger.cli.main:main"
+turboprint = "turboprint_logger.cli.main:start"
+tp = "turboprint_logger.cli.main:start"
 
 
 [project]

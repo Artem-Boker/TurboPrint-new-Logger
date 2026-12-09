@@ -1,5 +1,7 @@
 from __future__ import annotations
 
-from . import demo, generate, inspect, migrate, validate, version, watch
+from . import version, watch
+from .config import base as config
+from .demo import base as demo
 
-__all__ = ("demo", "generate", "inspect", "migrate", "validate", "version", "watch")
+__all__ = ("config", "demo", "version", "watch")

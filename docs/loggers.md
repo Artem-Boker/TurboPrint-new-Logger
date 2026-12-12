@@ -1,103 +1,87 @@
 # Логгеры
 
-## Получение логгера
-
-```python
-from turboprint_logger import get_logger
-
-log = get_logger("app")
-```
-
-`get_logger` — синоним `Logger.get_logger(name)`. Логгер — синглтон по имени:
-повторный вызов с тем же именем вернёт тот же объект. Напрямую конструктор
-вызывать нельзя (`Logger` — singleton, используйте `Logger.get_logger()`).
-
-Создание с конфигурацией:
-
 ```python
 from turboprint_logger import Config, Level, get_logger
 
 log = get_logger("app", Config(level=Level.DEBUG))
+assert get_logger("app") is log
 ```
 
-## Иерархия логгеров
+Один логгер на имя в пределах контейнера. `Config` учитывается только при первом
+создании. Имя приводится к нижнему регистру; допустимы латиница, цифры, `_ . -`,
+без разделителей по краям и подряд. Без имени возвращается `root`.
+
+## Иерархия
 
 ```python
 parent = get_logger("shop")
+parent.level.set(Level.ERROR)
 child = get_logger("shop.api")
 
-child.parent is parent   # True
+assert child.parent is parent
+assert child.level.get() == Level.ERROR
 ```
 
-Имя без точек наследуется от `root`. Если у дочернего логгера не задан уровень,
-он берётся от родителя на момент создания.
+Уровень копируется от родителя **в момент создания**; позже изменения родителя
+не переносятся.
 
-### Propagation
+### Что даёт propagation
 
-По умолчанию запись проходит через цепочку `child → parent → root`: процессоры,
-фильтры и обработчики каждого логгера в цепочке применяются к записи. Отключить:
+По цепочке `логгер → родитель → root` собираются **только процессоры**. Фильтры и
+обработчики применяются лишь собственные. Каждый новый логгер получает свой набор
+обработчиков из значений по умолчанию контейнера.
 
 ```python
-log.propagate = False   # логгер обрабатывает записи сам, без родителей
-log.propagate           # прочитать
+child.propagate = False   # не брать процессоры родителей
 ```
 
-## Клонирование
+## Порядок обработки записи
+
+1. Проверка статуса и уровня логгера.
+2. Создание `Record` (контекст, теги, флаги).
+3. `start` процессоров: глобальные, затем логгер и его родители.
+4. Глобальные фильтры, затем фильтры логгера.
+5. Увеличение метрик.
+6. Глобальные обработчики, затем обработчики логгера.
+7. `end` процессоров в обратном порядке (и для отброшенной записи тоже).
+
+## Настройка и клонирование
 
 ```python
-copy = log.clone("новое.имя")   # копия настроек под новым именем
-auto  = log.clone()             # имя по умолчанию: "<имя>.clone"
+from turboprint_logger.formatters import PlainFormatter
+from turboprint_logger.handlers import StreamHandler
+
+log.configure(Config(formatter=PlainFormatter(), handlers=[StreamHandler()]))
+copy = log.clone("app.copy")
 ```
 
-## Конфигурация после создания
+`configure` меняет только заданные поля; заменённые обработчики закрываются. Клон
+использует те же объекты обработчиков, фильтров и процессоров: `shutdown()` одного
+логгера закроет обработчики и для другого. Без имени клон называется `<имя>.clone`.
+
+## Статус
+
+Компоненты: `logger`, `handlers`, `filters`, `global_handlers`, `global_filters`.
+У каждого есть `enable()`, `disable()`, `toggle()`, `set()`, `enabled`, `temporary()`.
 
 ```python
-from turboprint_logger import Config, Level
-from turboprint_logger.formatters import JSONFormatter
-from turboprint_logger.handlers import RotatingFileHandler
-
-log.configure(
-    Config(
-        level=Level.INFO,
-        formatter=JSONFormatter(exclude=["frame"]),
-        handlers=[RotatingFileHandler("logs/app.log", max_bytes=1_000_000, backup_count=3)],
-    )
-)
+log.status.handlers.disable()
+log.status.handlers.enable()
 ```
 
-Старые обработчики при `configure` закрываются и заменяются новыми.
+> Отключение `filters` или `global_filters` сейчас **отбрасывает все записи**.
 
 ## Метрики
 
-`MetricsManager` считает количество записей по уровням:
-
 ```python
-log.metrics.items()    # {LevelType.INFO: 3, LevelType.ERROR: 1, ...}
-log.metrics.total()    # всего записей
-log.metrics.get()      # {значение_уровня: количество}
-log.metrics.add(level)        # вручную увеличить счётчик
-log.metrics.subtract(level)   # уменьшить (False, если счётчик пуст)
-log.metrics.reset()           # обнулить всё
-log.metrics.reset(Level.ERROR)  # обнулить один уровень
+log.metrics.items()                # {LevelType: количество}
+log.metrics.total()
+log.metrics.reset(Level.ERROR)     # или reset() — всё
 ```
 
-Метрики также доступны на уровне контейнера — `container.get_metrics()` вернёт
-словарь `{имя_логгера: {уровень: количество}}`.
+Есть также `get()` (ключи — числа), `add(level)`, `subtract(level)`.
 
-## Состояние логгера
+## Завершение
 
-```python
-log.status.logger.enable() / .disable() / .toggle()
-log.status.logger.enabled          # True/False
-log.status.handlers.disable()      # отключить обработчики логгера
-log.status.filters.disable()       # отключить фильтры логгера
-```
-
-Подробности — [Шаблоны: managers → status](templates/managers/status.md).
-
-## Завершение работы
-
-```python
-log.flush()       # сбросить буферы обработчиков
-log.shutdown()    # сбросить, закрыть обработчики, отключить логгер
-```
+`flush()` сбрасывает буферы. `shutdown()` закрывает обработчики, выключает логгер
+и обнуляет метрики; объект остаётся в контейнере выключенным.

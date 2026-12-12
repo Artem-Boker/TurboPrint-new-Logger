@@ -1,80 +1,44 @@
 # Разработка
 
-Проект собирается через [uv](https://docs.astral.sh/uv/) и управляется сессиями
-[nox](https://nox.thea.codes/).
-
-## Установка окружения
-
 ```bash
 uv sync --all-groups
 ```
 
-Группы зависимостей (`pyproject.toml`): `builds`, `dev`, `docs`, `formats`,
-`lints`, `security`, `tests`, `types`.
+| Сессия               | Что делает                        |
+| -------------------- | --------------------------------- |
+| `nox -s tests`       | pytest                            |
+| `nox -s lints`       | `ruff check`, `ty check`          |
+| `nox -s formats`     | `ruff check --fix`, `ruff format` |
+| `nox -s check_format`| проверка без правок               |
+| `nox -s security`    | detect-secrets, bandit, pip-audit |
+| `nox -s builds`      | сборка в `dist/`                  |
+| `nox -s docs`        | Sphinx                            |
+| `nox -s clean`       | очистка                           |
 
-## Сессии nox
+`nox` без аргументов запускает всё, кроме `check_format`.
 
-```bash
-nox -s tests         # pytest
-nox -s lints         # ruff check + ty
-nox -s formats       # ruff check --fix + ruff format
-nox -s check_format  # проверка форматирования без правок
-nox -s security      # detect-secrets, bandit, pip-audit
-nox -s builds        # сборка в dist/
-nox -s docs          # Sphinx (нужна папка docs/)
-nox -s clean         # очистка кэшей и артефактов
-```
+Сейчас часть сессий не готова: каталога `tests/` нет; для `docs` нужны `docs/conf.py`
+и расширение для Markdown (например, `myst-parser`); `builds` вызывает команду
+`build`, которой нет в группе `builds`.
 
-Без аргументов `nox` запускает: `clean`, `security`, `lints`, `formats`,
-`tests`, `builds`, `docs`.
+## Скрипты `dev/`
 
-## Тесты напрямую
+- `test-project.py` — проверки `__future__`, `__all__`, импортов и запуск ruff.
+  Запуск ruff идёт с `--fix`, то есть **изменяет файлы**.
+- `project-tree.py` — дерево проекта.
+- `zip-project.ps1` — упаковка проекта.
 
-```bash
-uv run pytest
-```
+## Структура
 
-Стек: `pytest`, `pytest-mock`, `pytest-timeout`, `pytest-random-order`,
-`pytest-sugar`, `pytest-instafail`, `pytest-emoji`.
-
-## Структура пакета
-
-```
+```text
 src/turboprint_logger/
-├── core/          # Logger, Container, Config, Level, Record, плагины
-├── handlers/      # обработчики
-├── formatters/    # форматтеры
-├── filters/       # фильтры
-├── processors/    # процессоры
-├── decorators/    # timed, retry, event, deprecated
-├── managers/      # менеджеры уровня, контекста, тегов, флагов, метрик, конфигурации
-├── integrations/  # интеграции
-├── interfaces/    # базовые интерфейсы Handler, Filter, Formatter, Processor
-├── exceptions/    # иерархия исключений
-└── utils/
+├── core/          Logger, Container, Config, Level, Record, плагины
+├── interfaces/    Handler, Filter, Formatter, Processor
+├── handlers/  formatters/  filters/  processors/
+├── decorators/    timed, retry, event, deprecated
+├── managers/      состояние логгера, ConfigManager
+├── integrations/  адаптер logging
+├── cli/  exceptions/  utils/
 ```
 
-### Устройство Logger
-
-`Logger` собран из mixin'ов в `core/logger/`:
-
-| Модуль             | Что содержит                                                         |
-| ------------------ | -------------------------------------------------------------------- |
-| `base.py`          | класс `Logger` (синглтон), фабрика `get_logger` / `_create`, `clone` |
-| `levels.py`        | `log`, `debug`, `info`, `warning`, `error`, `critical`, `exception`  |
-| `processing.py`    | конвейер: сборка `Record`, процессоры → фильтры → обработчики        |
-| `lifecycle.py`     | `configure`, `flush`, `shutdown`                                     |
-| `introspection.py` | применение `Config` к состоянию логгера                              |
-
-## Релизы
-
-Версии — [semver](http://semver.org/spec/v2.0.0.html), изменения фиксируются в
-`CHANGELOG.md` по формату [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
-
-## Дорожная карта
-
-Актуальные планы — в [ROADMAP.md](https://github.com/Artem-Boker/TurboPrint-logger/blob/main/ROADMAP.md).
-
-## Лицензия
-
-MIT
+Ошибки внутри библиотеки выводятся через `utils.std.write_error`.

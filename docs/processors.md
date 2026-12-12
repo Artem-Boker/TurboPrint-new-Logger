@@ -1,83 +1,48 @@
 # Процессоры
 
-Процессоры изменяют запись **до** фильтрации и форматирования.
-
-## Добавление
+`start(record)` вызывается до фильтров, `end(record)` — после обработчиков.
 
 ```python
 from turboprint_logger.processors import MessageContextProcessor, SecurityProcessor
 
-log.processors.add(
-    SecurityProcessor(),                 # маскирует чувствительные ключи в context
-    MessageContextProcessor(env="prod"), # подставляет ${env} в сообщение
-)
-
-log.processors.get()                 # кортеж процессоров
-log.processors.remove(processor)     # удалить (True, если был)
-log.processors.clear()               # удалить все
+log.processors.add(SecurityProcessor(), MessageContextProcessor(env="prod"))
+log.info("Сервис ${env}", context={"password": "secret"})
+# message: "Сервис prod", context: {"password": "******"}
 ```
 
-## Встроенные процессоры
+| Процессор                 | Назначение                                              |
+| ------------------------- | ------------------------------------------------------- |
+| `SecurityProcessor`       | маскирует значения по именам ключей                     |
+| `MessageContextProcessor` | подставляет `${ключ}` в сообщение                       |
+| `FieldsProcessor`         | `rename`, `remove`, `add`, `key_ignore_case`            |
+| `CallbackProcessor`       | `on_start`, `on_end`                                    |
+| `TimestampProcessor`      | **не работает**, см. [проблемы](known-issues.md)        |
 
-| Процессор                 | Назначение                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `SecurityProcessor`       | маскирует значения по шаблонам имён ключей (`sensitive_patterns`, `mask_char`) |
-| `MessageContextProcessor` | подстановка `${ключ}` из контекста в текст сообщения                           |
-| `FieldsProcessor`         | переименование, удаление и добавление полей                                    |
-| `CallbackProcessor`       | ваши функции `on_start` / `on_end`                                             |
+## SecurityProcessor
 
-## Примеры
+Маскирует **только `context`** (включая вложенные словари и списки). Текст сообщения
+не изменяется: `log.info(f"password={pw}")` утечёт в лог.
 
-```python
-log.processors.add(SecurityProcessor())
-log.info("login", context={"user": "bob", "password": "secret"})
-# context: {'user': 'bob', 'password': '******'}
-```
+Шаблоны по умолчанию: `api_key$`, `api_secret$`, `access_token$`, `refresh_token$`,
+`client_secret$`, `client_id$`, `password$`, `secret$`, `token$`.
+`sensitive_patterns` **заменяет** этот список; шаблоны приводятся к нижнему регистру.
+Длина маски равна длине значения.
 
-```python
-log.processors.add(MessageContextProcessor(env="prod"))
-log.info("Сервис ${env} запущен")
-# сообщение: "Сервис prod запущен"
-```
+## FieldsProcessor
+
+Работает с ключами `context`, а не с полями `Record`.
 
 ```python
 from turboprint_logger.processors import FieldsProcessor
 
 log.processors.add(
-    FieldsProcessor(
-        rename={"message": "msg"},
-        remove=["frame"],
-        add={"app": "my-service"},
-    )
+    FieldsProcessor(rename={"uid": "user_id"}, remove=["debug"], add={"app": "api"})
 )
 ```
 
-## CallbackProcessor
+## Особенности
 
-```python
-from turboprint_logger.processors import CallbackProcessor
-
-log.processors.add(
-    CallbackProcessor(
-        on_start=lambda record: ... ,  # до обработки записи
-        on_end=lambda record: ...,     # после (даже если фильтр отбросил запись)
-    )
-)
-```
-
-## Порядок применения
-
-Процессоры применяются в порядке цепочки логгеров и логгеров контейнера
-(`child → parent → root` → глобальные). Если процессор вернул `None`,
-запись отбрасывается. Если во время обработки возникло исключение, запись
-пропускается, а вызываются методы `end` уже применённых процессоров.
-
-## Глобальные процессоры
-
-Процессоры контейнера (`container.globals.processors`) применяются к записям
-всех логгеров контейнера — см. [Контейнеры](containers.md).
-
-## Свой процессор
-
-Создаётся наследованием `Processor` — методы `start(record) -> Record | None`
-и `end(record)`. См. [Шаблоны: interfaces → processors](templates/interfaces/processors.md).
+- Возврат `None` из `start` **не отбрасывает** запись; для этого нужен фильтр.
+- Исключение в `start` выводится в `stderr`, обработка продолжается.
+- Изменять можно только `message`, `level`, `context`, `tags`, `flags`,
+  `exception_info`.

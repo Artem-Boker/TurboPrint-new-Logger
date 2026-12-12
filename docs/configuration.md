@@ -1,95 +1,74 @@
 # Конфигурация из файла
 
-Поддерживаются `.json` и `.yaml` / `.yml` (для YAML нужен extra `config`).
-
-## Пример
+JSON поддерживается сразу, для YAML установите `PyYAML`.
 
 ```yaml
 # logging.yaml
 loggers:
   app:
     level: DEBUG
-    formatter:
-      name: SimpleFormatter
-      kwargs:
-        template: "${level_name} ${logger_name}: ${message}"
     handlers:
       - name: StreamHandler
         kwargs:
           level: INFO
+          formatter:
+            name: SimpleFormatter
+            kwargs:
+              template: "${level_name} ${logger_name}: ${message}"
       - name: RotatingFileHandler
         kwargs:
           file_path: logs/app.log
           max_bytes: 1000000
           backup_count: 3
     processors:
-      - name: SecurityProcessor
+      - SecurityProcessor
     tags: [backend]
     context:
       service: api
-    flags:
-      verbose: true
 ```
-
-## Загрузка
 
 ```python
-from turboprint_logger import ConfigManager, get_logger
+from turboprint_logger import ConfigManager
 
-config = ConfigManager()
-config.load_file("logging.yaml")           # merge=True — добавить к существующим настройкам
-config.enable_auto_reload("logging.yaml")  # следить за изменениями файла
-config.disable_auto_reload()
-
-log = get_logger("app")   # конфиг применится к логгеру
+manager = ConfigManager()                    # или ConfigManager(container)
+manager.load_file("logging.yaml")
+manager.enable_auto_reload("logging.yaml", interval=1.0)
+manager.disable_auto_reload()
 ```
 
-## Формат
+## Ключи логгера
 
-Компоненты задаются как `name` (имя класса) и `kwargs`.
+| Ключ                                | Тип                                 |
+| ----------------------------------- | ----------------------------------- |
+| `level`                             | имя уровня                          |
+| `formatter`                         | имя или `{name, kwargs}`            |
+| `handlers`, `filters`, `processors` | список имён или `{name, kwargs}`    |
+| `context`, `flags`                  | словарь                             |
+| `tags`                              | список                              |
+| `propagate`, `status`               | `bool`                              |
 
-Допустимые ключи логгера:
+`status` — одно булево значение (статус `logger`); словарь будет прочитан как `true`.
 
-| Ключ         | Тип                     |
-| ------------ | ----------------------- |
-| `level`      | строка (`"DEBUG"`)      |
-| `formatter`  | `{name, kwargs}`        |
-| `handlers`   | список `{name, kwargs}` |
-| `filters`    | список `{name, kwargs}` |
-| `processors` | список `{name, kwargs}` |
-| `context`    | словарь                 |
-| `tags`       | список строк            |
-| `flags`      | словарь `str: bool`     |
-| `propagate`  | `bool`                  |
-| `status`     | словарь переключателей  |
+## Поведение
 
-Имена классов — как в коде: `SimpleFormatter`, `RotatingFileHandler`,
-`SecurityProcessor`, `LevelFilter` и т. д.
+- По умолчанию указанные коллекции заменяются; `merge=True` дополняет их.
+- Изменяются только перечисленные ключи.
+- Заменённые обработчики **не закрываются** (в отличие от `Logger.configure`).
+- Автоперезагрузка применяет файл с `merge=False`; ошибка выводится в `stderr`.
+- Размер файла — до 10 МБ.
 
-## Класс Config в коде
+Свои компоненты и форматы регистрируются так:
 
 ```python
-from turboprint_logger import Config, Level
-from turboprint_logger.handlers import StreamHandler
+import tomllib
 
-Config(
-    level=Level.DEBUG,
-    formatter=...,        # объект Formatter
-    handlers=[StreamHandler()],
-    filters=[...],
-    processors=[...],
-    context={"service": "api"},
-    tags=["backend"],
-    flags={"verbose": True},
-    propagate=True,
-)
+manager.register_parser("toml", tomllib.loads)
 ```
 
-`Config` передаётся в `get_logger(name, config)`, `log.configure(config)`,
-`container.configure(config)` и `container.set_default_config_for(prefix, config)`.
+Классы — через [плагины](integrations.md#плагины).
 
-## Планы
+## Config в коде
 
-В ROADMAP заявлены: JSON Schema для конфигурации, слоистая конфигурация
-(defaults → файл → переменные окружения → код), интерполяция `${ENV}` и
-`${ENV:default}`, гранулярная горячая перезагрузка.
+Поля: `level`, `formatter`, `processors`, `handlers`, `filters`, `propagate`,
+`status`, `context`, `tags`, `flags`. Пустые списки при создании логгера считаются
+незаданными.

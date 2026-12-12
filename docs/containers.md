@@ -1,88 +1,66 @@
 # Контейнеры
 
-Контейнер хранит логгеры и значения по умолчанию для новых логгеров. Логгеры
-из разных контейнеров изолированы друг от друга.
-
-## Получение контейнера
+Контейнер — отдельный реестр логгеров со своими значениями по умолчанию.
 
 ```python
-from turboprint_logger import Container
+from turboprint_logger import Config, Container, Level
+from turboprint_logger.handlers import StreamHandler
 
-container = Container.get_container("service")
+box = Container.get_container("service")
+box.defaults.handlers.add(StreamHandler())
+
+log = box.get_logger("api")
 ```
 
-`Container` — синглтон по имени: повторный вызов с тем же именем вернёт тот же
-контейнер. Напрямую конструктор вызывать нельзя — используйте
-`Container.get_container()`. Имя по умолчанию — `"default"`.
+Один контейнер на имя. Имя `logging` зарезервировано. Напрямую `Container()` не
+создаётся.
 
-## Клонирование
+> **У нового контейнера нет обработчиков.** Без `defaults.handlers` или
+> `Config(handlers=...)` он ничего не выводит.
 
-```python
-copy = container.clone("копия")   # копия со всеми настройками
-```
+> **Изоляция неполная.** Родитель (`root` и промежуточные имена) сейчас берётся из
+> контейнера `default`. Из-за этого уровень и процессоры приходят оттуда, а
+> `box.defaults.level` перекрывается. Задавайте уровень явно: `log.level.set(...)`
+> или `Config(level=...)`.
 
 ## Значения по умолчанию
 
-```python
-from turboprint_logger import Config, Level
-from turboprint_logger.handlers import StreamHandler
+`box.defaults` содержит `level`, `formatter`, `handlers`, `filters`, `processors`,
+`context`, `tags`. Применяются при создании логгера к тем полям, которых нет в его
+`Config`. Флаги и статусы из `defaults` не применяются.
 
-container.defaults.level.set(Level.INFO)
-container.defaults.handlers.add(StreamHandler())
-```
-
-Эти настройки применяются ко **всем новым логгерам** контейнера (кроме тех, для
-которых есть префиксные конфиги или передан явный `Config`).
-
-## Префиксные конфигурации
-
-Настройки для всех логгеров с определённым префиксом имени:
+## Префиксные конфиги
 
 ```python
-container.set_default_config_for("service.db", Config(level=Level.DEBUG))
-
-log = container.get_logger("service.db.pool")   # получит уровень DEBUG
+box.set_default_config_for("db", Config(level=Level.DEBUG))
+assert box.get_logger("db.pool").level.get() == Level.DEBUG
 ```
 
-Приоритет разрешения конфигурации для логгера:
+Действует самый длинный совпавший префикс. Явный `config` в `get_logger` полностью
+заменяет префиксный, они не объединяются.
 
-1. явный `config` в `get_logger(name, config)`;
-2. префиксные конфиги `set_default_config_for` (наиболее длинный совпавший префикс);
-3. значения по умолчанию (`defaults`).
-
-## Логгеры контейнера
+## Глобальные компоненты
 
 ```python
-container.get_logger("app")           # получить/создать логгер в этом контейнере
-container.register_logger(log)        # зарегистрировать существующий
-container.unregister_logger(log)      # убрать из контейнера
+from turboprint_logger.processors import SecurityProcessor
+
+box.globals.processors.add(SecurityProcessor())
 ```
 
-Глобальные компоненты (`container.globals`) — процессоры, фильтры, обработчики —
-применяются к записям **всех** логгеров контейнера.
+Из `globals` в обработке участвуют `processors`, `filters`, `handlers` и статусы
+`global_filters`, `global_handlers`. Остальные поля не используются.
 
-## Метрики
+## Прочее
 
 ```python
-container.get_metrics()
-# {"app": {LevelType.INFO: 5, ...}, "app.db": {...}}
+box.configure(Config(level=Level.DEBUG))   # все существующие логгеры
+box.get_metrics()                          # {имя: {уровень: количество}}
+box.clone("service_copy")                  # настройки без логгеров
+box.register_logger(log)
+box.unregister_logger(log)
+box.flush()
+box.shutdown()
 ```
 
-## Конфигурация всего контейнера
-
-```python
-container.configure(Config(level=Level.DEBUG))
-```
-
-## Завершение работы
-
-```python
-container.flush()      # сбросить буферы всех обработчиков
-container.shutdown()   # сбросить и закрыть всё
-```
-
-## Контейнер по умолчанию
-
-`get_default_container()` — контейнер `"default"`, который использует
-`StreamHandler` с цветным `SimpleFormatter` и уровень `INFO`. Его настройки
-меняются так же, как и у любого другого контейнера.
+`get_default_container()` — контейнер `default`: цветной `StreamHandler`, уровень
+`INFO`.

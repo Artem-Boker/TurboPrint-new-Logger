@@ -5,13 +5,11 @@ from collections.abc import Iterable
 from turboprint_logger.core.record import Record
 from turboprint_logger.exceptions.base import LibraryImportError
 from turboprint_logger.formatters.structured import StructuredFormatter
-
-try:
-    from yaml import dump
-except ImportError:
-    dump = None
+from turboprint_logger.utils.imports import try_import
 
 __all__ = ("YAMLFormatter",)
+
+dump = try_import("yaml", "dump")
 
 
 class YAMLFormatter(StructuredFormatter):

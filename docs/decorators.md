@@ -3,52 +3,38 @@
 ```python
 from turboprint_logger.decorators import deprecated, event, retry, timed
 
+
 @timed(logger="app")
 def build() -> None: ...
 
-@retry(max_attempts=3, delay=0.5, backoff=2.0, logger="app")
-def fetch() -> str: ...
 
-@event(logger="app")
+@retry(max_attempts=3, delay=0.5, backoff=2.0, exceptions=(OSError,), logger="app")
+def fetch() -> str:
+    return "ok"
+
+
+@event(logger="app", service="math")
 def add(a: int, b: int) -> int:
     return a + b
+
 
 @deprecated(logger="app")
 def old_api() -> None: ...
 ```
 
-## Что логирует
+Все поддерживают `async`. Скобки обязательны. `logger` — имя или объект `Logger`
+(по умолчанию `root`, контейнер `default`).
 
-| Декоратор     | Что логирует                                                             |
-| ------------- | ------------------------------------------------------------------------ |
-| `@timed`      | время выполнения (уровень `EVENT`)                                       |
-| `@retry`      | попытки, успех и итоговую ошибку; повторяет с экспоненциальной задержкой |
-| `@event`      | вход, выход с результатом и исключения                                   |
-| `@deprecated` | предупреждение при каждом вызове                                         |
+| Декоратор    | Уровни по умолчанию                      | Шаблоны сообщений                                  |
+| ------------ | ---------------------------------------- | -------------------------------------------------- |
+| `timed`      | `EVENT`                                  | `message`; `${function}`, `${duration}`            |
+| `event`      | `EVENT`, ошибки — `ERROR`                | `entry_message`, `exit_message`, `exc_message`     |
+| `retry`      | `WARNING`, `SUCCESS`, `ERROR`            | `warning_message`, `success_message`, `error_message` |
+| `deprecated` | `WARNING`                                | `message`; `${function}`                           |
 
-## Общие свойства
-
-- Работают с обычными и `async`-функциями.
-- Параметр `logger` принимает имя логгера или объект `Logger`.
-- Сообщения настраиваются шаблонами (`${function}`, `${duration}` и т. д.).
-
-## Внимание к уровням
-
-Сообщения `@timed` и `@event` идут на уровне `EVENT` (90), `@retry` — на
-`SUCCESS` (70), `WARNING` (100) и `ERROR` (120). При высоком пороге логгера
-часть сообщений не будет видна:
-
-```python
-log.level.set(Level.TRACE)   # чтобы видеть всё
-```
-
-## Пример с параметрами
-
-```python
-@timed(logger="app", template="Функция ${function} заняла ${duration}")
-def heavy_task() -> None: ...
-
-@event(logger="app")
-async def handle(req):            # async тоже работает
-    ...
-```
+- `timed`: есть `duration_round=3`.
+- `event`: `arg_parser=repr` форматирует аргументы. Аргументы и результат попадают
+  в лог целиком, поэтому не применяйте к функциям с секретами.
+- `retry`: задержка `delay * backoff ** (n - 1)`. После последней неудачи
+  выбрасывается `RetryLimitExceededError`, исходное исключение — в `__cause__`.
+  Успех логируется, только если понадобилось больше одной попытки.

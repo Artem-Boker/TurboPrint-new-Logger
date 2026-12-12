@@ -1,57 +1,30 @@
 # CLI
 
-CLI — необязательная зависимость (extra `cli`: `rich`, `typer`). Без неё импорт
-CLI поднимает `LibraryImportError`.
-
 ```bash
 pip install "TurboPrint-logger[cli]"
 ```
 
-## Запуск
+Команды `turboprint` и `tp` равнозначны; работает и `python -m turboprint_logger`.
 
-Две команды — полное имя и короткий алиас:
+| Команда                          | Что делает                               |
+| -------------------------------- | ---------------------------------------- |
+| `tp version`                     | версии библиотеки и CLI                  |
+| `tp demo levels [--columns N]`   | таблица стандартных уровней              |
+| `tp demo processing`             | порядок обработки записи                 |
+| `tp demo processing --update-record` | то же с изменением записи процессорами |
+| `tp config …`                    | заглушки                                 |
+| `tp watch [--depth N] [--all]`   | дерево зависимостей пакета               |
 
-```bash
-turboprint ...
-tp ...
-```
+Заглушки (`diff`, `doctor`, `format`, `generate`, `inspect`, `lint`, `merge`,
+`migrate`, `plugins`, `show`, `tree`, `validate`) печатают `to be continued...`.
 
-## Команды
-
-### `version`
-
-```bash
-turboprint version
-# TurboPrint-Logger version: 0.4.1
-```
-
-### `levels`
-
-Таблица всех зарегистрированных уровней с эмодзи, цветом и значением:
+## watch
 
 ```bash
-turboprint levels
-turboprint levels --columns 2
+tp watch                 # зависимости с версиями, глубина 3
+tp watch --depth 1       # только прямые
+tp watch --all           # также extras и необязательные пакеты
 ```
 
-| Опция       | По умолчанию | Описание            |
-| ----------- | ------------ | ------------------- |
-| `--columns` | `3`          | количество столбцов |
-
-Вывод делается через [rich](https://rich.readthedocs.io/): эмодзи, ANSI-цвета
-уровней, выравнивание по столбцам.
-
-## Справка
-
-```bash
-turboprint --help
-turboprint levels --help
-```
-
-CLI построен на [typer](https://typer.tiangolo.com/) в режиме `rich_markup_mode="rich"`,
-поэтому справка тоже цветная.
-
-## Планы
-
-В ROADMAP заявлены команды: `validate` (проверка конфига), `doctor` (диагностика
-настройки), `demo` (демо-вывод).
+Команда читает метаданные установленного пакета и показывает состояние на момент
+запуска; за изменениями не следит.

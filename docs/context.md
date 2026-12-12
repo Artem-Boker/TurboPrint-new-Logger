@@ -1,86 +1,75 @@
 # Контекст, теги и флаги
 
-Всё это — данные записи. Контекст и флаги — словари, теги — набор строк.
-Задаются логгеру (действуют на все записи) или отдельной записи.
-
-## Контекст
-
-```python
-log.context.update(service="api")     # добавить/обновить ключи
-log.context.get()                     # {"service": "api"}
-log.context.keys() / .values() / .items()
-log.context["service"]                # чтение
-log.context["service"] = "web"        # запись
-del log.context["service"]            # удаление
-log.context.clear()                   # очистить всё
-```
-
-Контекст логгера автоматически попадает в каждую запись и объединяется
-с контекстом самой записи (запись имеет приоритет).
-
-### Временный контекст
-
-```python
-with log.context.temporary(request_id="r-42"):
-    log.info("Обработка запроса")     # request_id есть в записи
-# после выхода значение откатилось
-```
-
-С аргументом `replace=True` внутри блока остаётся только новый контекст.
-
-## Теги
-
-```python
-log.tags.add("backend", "db")     # добавить теги
-log.tags.get()                    # {"backend", "db"}
-log.tags.remove("db")             # удалить
-log.tags.clear()
-"backend" in log.tags             # проверка
-```
-
-### Временные теги
-
-```python
-with log.tags.temporary("migration"):
-    log.info("шаг 1")
-```
-
-## Флаги
-
-```python
-log.flags.update(verbose=True)     # задать флаги
-log.flags.get()                    # {"verbose": True}
-log.flags["verbose"] = False       # запись
-log.flags.is_enabled("verbose")    # True
-log.flags.is_enabled("other", default=True)  # отсутствует → default
-del log.flags["verbose"]
-log.flags.clear()
-```
-
-### Временные флаги
-
-```python
-with log.flags.temporary(trace=True):
-    log.info("детально")
-```
-
-## На уровне записи
-
-Каждый метод логирования принимает `tags`, `flags`, `context` — они относятся
-только к этой записи:
-
 ```python
 log.info("запрос", context={"path": "/api"}, tags=["http"], flags={"slow": False})
 ```
 
-## Локализация сообщений
+Значения записи добавляются к значениям логгера и имеют приоритет.
 
-`LocaleManager` — глобальный переключатель языка библиотечных сообщений:
+## Контекст
 
 ```python
-from turboprint_logger.managers import LocaleManager
+log.context.update(service="api")
+log.context["service"] = "web"
+log.context.get()
+del log.context["service"]
+log.context.clear()
 
-LocaleManager.set("en_US")          # "ru_RU" (по умолчанию) или "en_US"
-with LocaleManager.temporary("en_US"):
-    ...
+with log.context.temporary(request_id="r-42"):
+    log.info("внутри есть request_id")
 ```
+
+`replace=True` оставляет внутри блока только переданные ключи. Ключи: латиница,
+цифры, `_`, `-`; приводятся к нижнему регистру.
+
+## Флаги
+
+```python
+log.flags.update(verbose=True)
+log.flags["verbose"] = False
+log.flags.is_enabled("other", default=True)
+del log.flags["verbose"]
+
+with log.flags.temporary(trace=True):
+    log.info("детально")
+```
+
+## Теги
+
+```python
+log.tags.add("backend", "db")
+log.tags.remove("db")
+"backend" in log.tags
+
+with log.tags.temporary("migration", replace=False):
+    log.info("backend + migration")
+```
+
+У тегов `temporary` по умолчанию **заменяет** набор (`replace=True`).
+
+## Потоки и asyncio
+
+`context` и `flags` хранятся в `contextvars`. Значения, заданные через `update`
+после создания, **не видны в новых потоках**. Задачи asyncio получают копию
+контекста при создании. Теги общие для всех потоков, но `tags.temporary` блокирует
+остальные потоки до выхода из блока.
+
+## Объекты с `__log__`
+
+```python
+class User:
+    def __log__(self):
+        return {"id": 1, "name": "bob"}
+
+
+log.info("вход", context={"user": User()})
+# context: {"user.id": 1, "user.name": "bob"}
+```
+
+Работает только для `context` самой записи. Если `__log__` выбросил исключение или
+вернул не словарь, ключ пропускается.
+
+## LocaleManager
+
+Хранит язык (`ru_RU` или `en_US`, по умолчанию `en_US`) отдельно для каждого потока.
+Библиотека пока это значение нигде не использует.

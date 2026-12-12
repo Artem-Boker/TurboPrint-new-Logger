@@ -1,85 +1,65 @@
 # Обработчики
 
-Обработчики решают, **куда** попадает запись: консоль, файл, сеть, ваша функция.
-
-## Добавление
-
 ```python
-from turboprint_logger import Level, get_logger
-from turboprint_logger.formatters import JSONFormatter
-from turboprint_logger.handlers import RotatingFileHandler, StreamHandler
+from turboprint_logger import Level
+from turboprint_logger.handlers import StreamHandler
 
-log = get_logger("app")
-log.handlers.add(
-    StreamHandler(level=Level.INFO),
-    RotatingFileHandler(
-        "logs/app.log",
-        formatter=JSONFormatter(exclude=["frame"]),
-        max_bytes=5_000_000,
-        backup_count=5,
-    ),
-)
+handler = StreamHandler(level=Level.WARNING)
+log.handlers.add(handler)
+log.handlers.get()
+log.handlers.remove(handler)   # не закрывает обработчик
 ```
 
-Управление набором:
+У каждого есть `level`, `formatter` (иначе берётся форматтер логгера) и `filters`.
+Ошибка одного обработчика выводится в `stderr` и не мешает остальным.
 
-```python
-log.handlers.get()             # кортеж обработчиков
-log.handlers.remove(handler)   # удалить (True, если был)
-log.handlers.clear()           # удалить все
-```
+> Цветной форматтер по умолчанию принадлежит стандартному `StreamHandler`, а не
+> логгеру. `log.formatter.set(...)` на него не влияет: добавив свой обработчик или
+> заменив формат, сначала вызовите `log.handlers.clear()`.
 
-## Встроенные обработчики
+## Список
 
-| Класс                      | Назначение                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `StreamHandler`            | вывод в поток (по умолчанию консоль)                                             |
-| `BufferedStreamHandler`    | вывод в поток с буфером (`buffer_size`, `flush_interval`)                        |
-| `FileHandler`              | запись в файл (`buffer_size`, `flush_interval`, `truncate_on_open`, `separator`) |
-| `RotatingFileHandler`      | ротация по `max_bytes` и/или `max_lines`, `backup_count`, сжатие `compress=True` |
-| `TimedRotatingFileHandler` | ротация по времени: `when` = `S`, `M`, `H`, `D`, `MIDNIGHT`, `W` и `interval`    |
-| `RoutedHandler`            | направляет записи в разные обработчики по условиям `(predicate, handler)`        |
-| `CallbackHandler`          | передаёт запись в вашу функцию                                                   |
-| `NullHandler`              | ничего не делает                                                                 |
+| Класс                      | Параметры помимо `level`, `formatter`, `filters`                                |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `StreamHandler`            | `stream=sys.stdout`                                                             |
+| `BufferedStreamHandler`    | `stream`, `buffer_size=1000`, `flush_interval=60`                               |
+| `FileHandler`              | `file_path`, `separator`, `buffer_size`, `flush_interval`, `encoding`, `truncate_on_open` |
+| `RotatingFileHandler`      | `file_path`, `max_bytes`, `max_lines`, `backup_count=0`, `compress=True`        |
+| `TimedRotatingFileHandler` | `file_path`, `when="H"`, `interval=1`, `backup_count=0`, `compress=True`        |
+| `RoutedHandler`            | `routes`, `default`                                                             |
+| `CallbackHandler`          | `callback`, `on_close`                                                          |
+| `NullHandler`              | —                                                                               |
 
-`RotatingFileHandler` требует хотя бы один из параметров `max_bytes` / `max_lines`.
+Ротирующие обработчики принимают также `separator`, `buffer_size`, `encoding`,
+`truncate_on_open`, но не `flush_interval`.
 
-## Роутинг записей
+## Файлы
 
-`RoutedHandler` — выбор обработчика по условию:
+Каталоги создаются автоматически. `buffer_size` передаётся в `open()` как
+`buffering` (по умолчанию системный, `1` — построчный). Буфер сбрасывается по таймеру
+(60 с), по `flush()` и при закрытии. При ошибке записи файл открывается заново и
+запись повторяется.
+
+## Ротация
+
+- `RotatingFileHandler` требует `max_bytes` или `max_lines`. Проверка идёт перед
+  записью, поэтому файл может немного превысить лимит.
+- Архивы называются `app.1.log.gz`, `app.2.log.gz`; без сжатия — `app.1.log`.
+- **`backup_count=0` удаляет текущий файл при ротации без копии.**
+- `when`: `S`, `M`, `H`, `D`, `W`, `MIDNIGHT` (полночь UTC). Интервал отсчитывается
+  от создания обработчика. Параметр `interval` сейчас не учитывается.
+
+## Маршрутизация
 
 ```python
 from turboprint_logger.handlers import CallbackHandler, FileHandler, RoutedHandler
-from turboprint_logger import Level
-
-errors = FileHandler("logs/errors.log")
-debug  = CallbackHandler(lambda record: print(record.message))
 
 router = RoutedHandler(
-    (lambda r: r.level.value >= Level.ERROR.value, errors),
-    (lambda r: True, debug),
+    [(lambda r: r.level.value >= Level.ERROR.value, FileHandler("logs/errors.log"))],
+    default=CallbackHandler(lambda r: print(r.message)),
 )
 log.handlers.add(router)
 ```
 
-## У каждого обработчика
-
-- свой `level` — записи ниже порога не попадают в обработчик;
-- свой `formatter` — если не задан, используется форматтер логгера;
-- свои `filters` — фильтруют записи внутри обработчика.
-
-## Буферизация
-
-Файловые обработчики сбрасывают буфер по таймеру (`flush_interval`, по умолчанию
-60 с), по `flush()` и при закрытии. В конце работы программы вызывайте
-`log.shutdown()` или `container.shutdown()`, чтобы не потерять последние записи.
-
-## Свой обработчик
-
-Обработчики создаются от `Handler` (или `AsyncHandler`) — см.
-[Шаблоны: interfaces → handlers](templates/interfaces/handlers.md).
-
-## Стандартный `logging`
-
-Чтобы записи стандартного `logging` попадали в turboprint-обработчики, используйте
-адаптер — см. [Интеграции](integrations.md).
+Срабатывает первый подходящий маршрут. `level` и `filters` **вложенных**
+обработчиков не проверяются: вызывается сразу `emit`.

@@ -1,16 +1,13 @@
 from __future__ import annotations
 
-from turboprint_logger.exceptions.base import LibraryImportError
-
-try:
-    from cachetools import TTLCache
-except ImportError:
-    TTLCache = None
-
 from turboprint_logger.core.record import Record
+from turboprint_logger.exceptions.base import LibraryImportError
 from turboprint_logger.interfaces import Filter
+from turboprint_logger.utils.imports import try_import
 
 __all__ = ("DeduplicationFilter",)
+
+TTLCache = try_import("cachetools", "TTLCache")
 
 
 class DeduplicationFilter(Filter):

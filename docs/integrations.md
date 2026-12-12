@@ -4,35 +4,64 @@
 
 ```python
 import logging
+
 from turboprint_logger import install_adapter
 
-install_adapter()   # перенаправляет записи корневого logging-логгера в turboprint
-logging.getLogger("lib").warning("из stdlib")
+adapter = install_adapter(logging.WARNING)
 ```
 
-Записи попадают в turboprint-логгер с тем же именем. Исключения (`exc_info`)
-передаются как информация об исключении, а `extra` и прочие поля записи — в
-`context`. Повторный вызов с тем же уровнем возвращает уже установленный адаптер.
+> Адаптер **не перенаправляет сообщения**. Он только считает записи по уровням в
+> метриках служебного контейнера `logging`.
 
-## Адаптация своих объектов: `__log__`
+Ничего не выводится, `exc_info` и `extra` не передаются. Каждый вызов
+`install_adapter` добавляет ещё один обработчик, и счётчики удваиваются.
+Удаление: `logging.root.removeHandler(adapter)`.
 
-Если объект контекста имеет метод `__log__()`, возвращающий словарь, он
-автоматически «распаковывается» в контекст записи:
+Если нужна реальная пересылка, напишите обработчик сами:
 
 ```python
-class User:
-    def __log__(self):
-        return {"user_id": self.id, "user_name": self.name}
+from turboprint_logger import Level, get_logger
 
-log.info("вход", context={"who": User()})
-# context: {'user_id': 1, 'user_name': 'bob'}
+
+class Forward(logging.Handler):
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.levelno >= logging.ERROR:
+            level = Level.ERROR
+        elif record.levelno >= logging.WARNING:
+            level = Level.WARNING
+        elif record.levelno >= logging.INFO:
+            level = Level.INFO
+        else:
+            level = Level.DEBUG
+        name = record.name.lower()
+        get_logger(name).log(level, record.getMessage(), exception_info=record.exc_info)
+
+
+logging.getLogger().addHandler(Forward())
 ```
 
-Если `__log__()` выбрасывает исключение, значение берётся как есть. В ROADMAP
-заявлены готовые адаптеры для `dataclass`, Pydantic и attrs.
+Имя stdlib-логгера должно подходить под [правила имён](loggers.md), например
+`__main__` вызовет ошибку.
 
 ## Плагины
 
-Пакет поддерживает регистрацию плагинов (entry points) в `core/plugins` —
-сторонние пакеты могут добавлять свои обработчики, форматтеры, фильтры и
-процессоры.
+```python
+from turboprint_logger.core.plugins import load_entry_points, register_filter
+from turboprint_logger.interfaces import Filter
+
+
+@register_filter("MinLength")
+class MinLength(Filter):
+    def __init__(self, size: int = 1) -> None:
+        self.size = size
+
+    def filter(self, record) -> bool:
+        return len(record.message) >= self.size
+
+
+load_entry_points()   # не вызывается автоматически
+```
+
+Есть `register_*` и `get_*` для `handler`, `filter`, `formatter`, `processor`.
+Группы entry points: `turboprint_logger.handlers`, `.filters`, `.formatters`,
+`.processors`.

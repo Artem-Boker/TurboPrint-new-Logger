@@ -22,6 +22,7 @@ from turboprint_logger.exceptions.managers import (
 )
 from turboprint_logger.interfaces import Filter, Formatter, Handler
 from turboprint_logger.interfaces.processor import Processor
+from turboprint_logger.utils.imports import try_import
 from turboprint_logger.utils.std import write_error
 
 if TYPE_CHECKING:
@@ -364,13 +365,11 @@ class ConfigManager:
 
     @staticmethod
     def _parse_yaml(source: str) -> dict[str, Any]:
-        try:
-            from yaml import safe_load  # noqa: PLC0415
-        except ImportError as exc:
+        if not (safe_load := try_import("yaml", "safe_load")):
             msg = (
                 "YAML parser is unavailable. Install 'PyYAML' to load .yaml/.yml files"
             )
-            raise ConfigParserError(msg) from exc
+            raise ConfigParserError(msg)
         payload = safe_load(source)
         if payload is None:
             return {}

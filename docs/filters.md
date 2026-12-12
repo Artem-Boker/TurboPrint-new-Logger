@@ -1,78 +1,58 @@
 # Фильтры
 
-Фильтр решает, пройдёт ли запись дальше: `True` — пропуск, `False` — отбросить.
-Фильтры можно вешать на логгер (`log.filters.add(...)`) или на обработчик
-(`filters=[...]`).
+`filter(record)` возвращает `True`, чтобы запись прошла. Фильтры вешаются на логгер
+(`log.filters.add`), обработчик (`filters=[...]`) или контейнер
+(`container.globals.filters`). Несколько фильтров объединяются по «И».
 
-## Добавление
-
-```python
-from turboprint_logger import Level
-from turboprint_logger.filters import CompositeFilter, LevelFilter, RateLimitFilter
-
-log.filters.add(
-    CompositeFilter(
-        LevelFilter(level=Level.INFO),
-        RateLimitFilter(rate=10, per=1.0),
-    )
-)
-
-log.filters.get()             # кортеж фильтров
-log.filters.remove(filt)      # удалить (True, если был)
-log.filters.clear()           # удалить все
-```
-
-## Встроенные фильтры
-
-| Фильтр            | Что делает                                                         |
-| ----------------- | ------------------------------------------------------------------ |
-| `LevelFilter`     | пропускает по минимальному/максимальному/списку уровней            |
-| `NameFilter`      | по имени логгера (режимы и регулярное выражение)                   |
-| `TagFilter`       | по тегам: нужны все теги из `include` и нет ни одного из `exclude` |
-| `FlagFilter`      | по флагам (`enabled`, `disabled`, `match_all`)                     |
-| `ContextFilter`   | по значениям в контексте                                           |
-| `AttributeFilter` | по полю записи: `full`, `startswith`, `endswith`, `in`             |
-| `RegexFilter`     | по регулярному выражению                                           |
-| `ExceptionFilter` | по типам исключений                                                |
-| `TimeFilter`      | по времени суток (`start`, `end`)                                  |
-| `SamplingFilter`  | пропускает долю записей (`rate` от 0 до 1)                         |
-| `RateLimitFilter` | ограничение частоты (token bucket)                                 |
-| `CooldownFilter`  | не чаще одного раза за `cooldown` секунд                           |
-| `CompositeFilter` | объединяет фильтры по И / ИЛИ                                      |
-| `CallbackFilter`  | ваша функция `Record -> bool`                                      |
+| Фильтр                | Параметры                                                      |
+| --------------------- | -------------------------------------------------------------- |
+| `LevelFilter`         | `level` (минимум), `max_level`, `allowed_levels`               |
+| `NameFilter`          | `pattern`, `mode`: `exact`, `startswith`, `endswith`, `contains`, `regex`; `ignorecase` |
+| `TagFilter`           | `include` (нужны все), `exclude` (ни одного)                   |
+| `FlagFilter`          | `enabled`, `disabled`, `match_all`                             |
+| `ContextFilter`       | `ключ=значение / функция / re.Pattern`, `match_all`            |
+| `AttributeFilter`     | `value`, `key="message"`, `mode`: `full`, `startswith`, `endswith`, `in` |
+| `RegexFilter`         | `pattern`, `key="message"`, `ignorecase`                       |
+| `ExceptionFilter`     | `exception_types` (список), `include`                          |
+| `TimeFilter`          | `start`, `end` — объекты `datetime.time`                       |
+| `SamplingFilter`      | `rate` от 0 до 1                                               |
+| `RateLimitFilter`     | `rate`, `per=1.0`, `burst`, `key`                              |
+| `CooldownFilter`      | `cooldown` в секундах, `key`                                   |
+| `DeduplicationFilter` | `maxsize`, `seconds`; нужен `cachetools`                       |
+| `CompositeFilter`     | `*filters`, `all_filters=True` (`False` — «ИЛИ»)               |
+| `CallbackFilter`      | функция, `on_error`: `raise`, `pass`, `drop`                   |
 
 ## Примеры
 
 ```python
+from datetime import time
+
 from turboprint_logger.filters import (
-    CooldownFilter, RegexFilter, SamplingFilter, TagFilter, TimeFilter
+    CompositeFilter,
+    RegexFilter,
+    TagFilter,
+    TimeFilter,
 )
 
-log.filters.add(
-    RegexFilter(pattern=r"пользователь\s+\w+", use_search=True),
-    SamplingFilter(rate=0.5),          # пропускать 50% записей
-    CooldownFilter(cooldown=5.0),      # не чаще 1 раза в 5 секунд
-)
-log.filters.add(TagFilter(include=["db"], exclude=["health"]))
-log.filters.add(TimeFilter(start="08:00", end="20:00"))
+db = TagFilter(include=["db"])
+user = RegexFilter(r"пользователь\s+\w+")
+
+log.filters.add(~TagFilter(include=["health"]))             # НЕ
+log.filters.add(CompositeFilter(db, user, all_filters=False))  # ИЛИ
+log.filters.add(TimeFilter(start=time(8), end=time(20)))
+log.filters.clear()
 ```
 
-## Инверсия и комбинирование
+Операторов `&` и `|` нет, есть только `~`.
 
-```python
-noisy = RegexFilter(pattern=r"DEBUG")
+## Особенности
 
-log.filters.add(~noisy)                 # НЕ noisy
-log.filters.add(noisy & tag_filter)     # И
-log.filters.add(noisy | tag_filter)     # ИЛИ
-```
-
-## Глобальные фильтры
-
-Фильтры контейнера (`container.globals.filters`) применяются к записям всех
-логгеров контейнера — см. [Контейнеры](containers.md).
-
-## Свой фильтр
-
-Создаётся наследованием `Filter` — один абстрактный метод `filter(record) -> bool`.
-См. [Шаблоны: interfaces → filters](templates/interfaces/filters.md).
+- Строковый шаблон `RegexFilter` оборачивается в `^...$`. Для поиска подстроки
+  передайте `re.compile(...)`.
+- `key` может быть `message`, `logger`, `level`, `file`, `function` или ключом
+  контекста.
+- `TimeFilter` трактует `start`/`end` как локальное время; интервал через полночь
+  поддерживается.
+- `ExceptionFilter()` без `exception_types` отбрасывает всё.
+- Если фильтр выбросил исключение, запись **проходит**, ошибка уходит в `stderr`.
+  Для `CallbackFilter` это и есть поведение `on_error="raise"`.

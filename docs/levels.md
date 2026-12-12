@@ -1,80 +1,50 @@
 # Уровни
 
-## Встроенные уровни
-
 | Уровень     | Значение | Уровень   | Значение |
 | ----------- | -------: | --------- | -------: |
-| NOTSET      |        0 | SECURITY  |      110 |
-| TRACE       |       10 | ERROR     |      120 |
-| VERBOSE     |       20 | AUDIT     |      130 |
-| DEBUG       |       30 | CRITICAL  |      140 |
-| LOG         |       40 | ALERT     |      150 |
-| INFO        |       50 | FATAL     |      160 |
-| NOTICE      |       60 | EMERGENCY |      170 |
-| SUCCESS     |       70 |           |          |
+| NOTSET      |        0 | WARNING   |      100 |
+| TRACE       |       10 | SECURITY  |      110 |
+| VERBOSE     |       20 | ERROR     |      120 |
+| DEBUG       |       30 | AUDIT     |      130 |
+| LOG         |       40 | CRITICAL  |      140 |
+| INFO        |       50 | ALERT     |      150 |
+| NOTICE      |       60 | FATAL     |      160 |
+| SUCCESS     |       70 | EMERGENCY |      170 |
 | PERFORMANCE |       80 |           |          |
 | EVENT       |       90 |           |          |
-| WARNING     |      100 |           |          |
 
-У каждого уровня есть эмодзи и цвет (используются в выводе по умолчанию).
+Прямые методы есть у `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`; остальные
+вызываются через `log.log(Level.X, "...")`. Метод `log` принимает только объект
+уровня, строка `"INFO"` вызовет `AttributeError`.
 
-Посмотреть таблицу уровней в терминале:
-
-```bash
-turboprint levels            # 3 столбца по умолчанию
-turboprint levels --columns 2
-```
-
-## Методы-сокращения
-
-Часть уровней имеет прямой метод:
-
-| Метод                | Уровень                    |
-| -------------------- | -------------------------- |
-| `log.debug(msg)`     | DEBUG                      |
-| `log.info(msg)`      | INFO                       |
-| `log.warning(msg)`   | WARNING                    |
-| `log.error(msg)`     | ERROR                      |
-| `log.critical(msg)`  | CRITICAL                   |
-| `log.exception(msg)` | ERROR + текущее исключение |
-
-Остальные — через универсальный вызов:
-
-```python
-log.log(Level.SUCCESS, "Миграция завершена")
-log.log(Level.TRACE, "детали")
-```
-
-## Порог уровня
-
-Записи ниже порога логгера отбрасываются. Управление:
+## Порог
 
 ```python
 from turboprint_logger import Level
 
-log.level.set(Level.DEBUG)      # установить
-log.level.get()                  # текущий уровень
-log.level.temporary(Level.TRACE):  # временно, для уровня логгера
-    ...
+log.level.set(Level.DEBUG)
+log.level.get()
+log.level.passed_level(Level.INFO)        # True
 
-log.level.passed_level(Level.INFO)  # проходит ли уровень порог
+with log.level.temporary(Level.TRACE):
+    log.log(Level.TRACE, "детали")
 ```
 
-## Собственные уровни
+`temporary` меняет уровень для всех потоков и держит блокировку до выхода из блока:
+другие потоки, пишущие в этот логгер, будут ждать.
+
+## Свои уровни
 
 ```python
 payment = Level.register("PAYMENT", 125, emoji_alias="money_bag")
 log.log(payment, "Платёж принят")
 
-Level.get_by_name("payment")   # LevelType
-Level.unregister("PAYMENT")    # True, если удалён
+Level.get_by_name("payment")
+Level.get_by_value(125)
+Level.standard_levels()
+Level.custom_levels()
+Level.unregister("PAYMENT")   # True
 ```
 
-Имя и значение не должны совпадать со стандартными или уже зарегистрированными
-уровнями, иначе будет выброшено исключение.
-
-## Уровни в фильтрах и обработчиках
-
-Уровень можно задать не только логгеру, но и отдельному обработчику
-(`StreamHandler(level=Level.INFO)`) или фильтру (`LevelFilter(level=...)`) —
-см. [Обработчики](handlers.md) и [Фильтры](filters.md).
+Имя и значение должны быть уникальными, значение — неотрицательным. Цвет задаётся
+аргументом `color` (ANSI-код, например `colorama.Fore.GREEN`).

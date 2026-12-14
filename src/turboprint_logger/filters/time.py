@@ -34,10 +34,7 @@ class TimeFilter(Filter):
         )
 
         if start is not None and end is not None and start > end:
-            if record_time <= end:
-                return True
-            return record_time >= start
-
+            return True if record_time <= end else record_time >= start
         if start and record_time < start:
             return False
         return not (end and record_time > end)

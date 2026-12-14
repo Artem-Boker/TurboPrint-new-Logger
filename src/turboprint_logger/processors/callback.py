@@ -20,9 +20,7 @@ class CallbackProcessor(Processor):
         self._on_end = on_end
 
     def start(self, record: Record) -> Record | None:
-        if self._on_start:
-            return self._on_start(record)
-        return record
+        return self._on_start(record) if self._on_start else record
 
     def end(self, record: Record) -> None:
         if self._on_end:

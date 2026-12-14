@@ -88,11 +88,7 @@ def _get_size(path: Path) -> int:
     if path.is_file():
         return path.stat().st_size
     if path.is_dir():
-        size = 0
-        for file in path.rglob("*"):
-            if file.is_file():
-                size += file.stat().st_size
-        return size
+        return sum(file.stat().st_size for file in path.rglob("*") if file.is_file())
     return 0
 
 

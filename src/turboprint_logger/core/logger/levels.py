@@ -16,7 +16,7 @@ def _get_frame() -> FrameType:
     frame = _getframe()
     while frame is not None:
         module = frame.f_globals.get("__name__", "")
-        if module != _LOGGER_PREFIX and not module.startswith(_LOGGER_PREFIX + "."):
+        if module != _LOGGER_PREFIX and not module.startswith(f"{_LOGGER_PREFIX}."):
             return frame
         frame = frame.f_back
     return _getframe()

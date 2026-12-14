@@ -46,16 +46,10 @@ class LevelType:
         self._color = color
         if alias_emoji_code and alias_emoji_code.strip():
             self._raw_emoji = alias_emoji_code.strip().lower()
-            self._raw_emoji = (
-                ":" + self._raw_emoji
-                if not self._raw_emoji.startswith(":")
-                else self._raw_emoji
-            )
-            self._raw_emoji = (
-                self._raw_emoji + ":"
-                if not self._raw_emoji.endswith(":")
-                else self._raw_emoji
-            )
+            if self._raw_emoji.startswith(":"):
+                self._raw_emoji = f":{self._raw_emoji}"
+            if self._raw_emoji.endswith(":"):
+                self._raw_emoji = f"{self._raw_emoji}:"
         else:
             self._raw_emoji = None
         if self._raw_emoji:
@@ -121,18 +115,14 @@ class LevelMeta(type):
         cls._levels_by_name = {level.name: level for level in cls._standard_levels}
         cls._levels_by_value = {level.value: level for level in cls._standard_levels}
 
-    def __str__(cls) -> str:
-        return (
-            f"{cls.__name__}("
-            f"standard_levels_count={len(cls._standard_levels)}, "
-            f"custom_levels_count={len(cls._custom_levels)})"
-        )
+    def __str__(self) -> str:
+        return f"{self.__name__}(standard_levels_count={len(self._standard_levels)}, custom_levels_count={len(self._custom_levels)})"  # noqa: E501
 
-    def __repr__(cls) -> str:
-        level_cls = cast("type[Level]", cls)
+    def __repr__(self) -> str:
+        level_cls = cast("type[Level]", self)
         standard = [str(level) for level in level_cls.standard_levels()]
         custom = [str(level) for level in level_cls.custom_levels()]
-        return f"{cls.__name__}(standard_levels={standard}, custom_levels={custom})"
+        return f"{self.__name__}(standard_levels={standard}, custom_levels={custom})"
 
 
 class Level(metaclass=LevelMeta):
@@ -167,9 +157,7 @@ class Level(metaclass=LevelMeta):
 
     @classmethod
     def get_by_value(cls, value: int) -> LevelType | None:
-        if value < 0:
-            return None
-        return cls._levels_by_value.get(value, None)
+        return None if value < 0 else cls._levels_by_value.get(value, None)
 
     @classmethod
     def standard_levels(cls) -> list[LevelType]:

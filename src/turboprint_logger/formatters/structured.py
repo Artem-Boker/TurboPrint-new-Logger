@@ -45,6 +45,4 @@ class StructuredFormatter(Formatter):
             return obj.isoformat()
         if isinstance(obj, (list, tuple, set, frozenset)):
             return list(obj)
-        if isinstance(obj, (int, float)):
-            return obj
-        return str(obj)
+        return obj if isinstance(obj, (int, float)) else str(obj)

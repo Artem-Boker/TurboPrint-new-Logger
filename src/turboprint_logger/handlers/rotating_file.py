@@ -96,7 +96,7 @@ class RotatingFileHandler(FileHandler):
 
     @staticmethod
     def _compressed_path(path: Path) -> Path:
-        return path.with_suffix(path.suffix + ".gz")
+        return path.with_suffix(f"{path.suffix}.gz")
 
     def _rotate(self) -> None:
         with self._lock:
@@ -139,13 +139,7 @@ class RotatingFileHandler(FileHandler):
     def _write(self, record: Record) -> None:
         with self._lock:
             if self._should_rotate(record):
-                self.close()
-                self._rotate()
-                self._open_file()
-                self._closed = False
-                self._schedule_flush()
-                self._update_counts()
-
+                self._rotating()
             formatter = self.formatter or record.logger.formatter.get()
             line = formatter.format(record) + self.separator
             if self._file and not self._file.closed:
@@ -160,6 +154,14 @@ class RotatingFileHandler(FileHandler):
             self._current_size += len(line.encode(self.encoding))
             if self.max_lines is not None:
                 self._line_count += 1
+
+    def _rotating(self) -> None:
+        self.close()
+        self._rotate()
+        self._open_file()
+        self._closed = False
+        self._schedule_flush()
+        self._update_counts()
 
     def reopen(self) -> None:
         super().reopen()

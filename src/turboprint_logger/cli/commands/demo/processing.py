@@ -42,9 +42,7 @@ def _generate_callback(
 
         if return_type == "record":
             return record
-        if return_type == "bool":
-            return True
-        return None
+        return True if return_type == "bool" else None
 
     return callback
 
@@ -200,9 +198,8 @@ def processing(*, update_record: Annotated[bool, Option(help="")] = False) -> No
 
     matches = []
     for line in lines:
-        match = re.fullmatch(_ERROR_REGEX, line)
-        if match:
-            matches.append((match.group(1), match.group(2)))
+        if match := re.fullmatch(_ERROR_REGEX, line):
+            matches.append((match[1], match[2]))  # noqa: PERF401
 
     matched_only = []
     for match in matches:

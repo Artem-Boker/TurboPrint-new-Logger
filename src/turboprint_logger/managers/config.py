@@ -162,16 +162,7 @@ class ConfigManager:
             msg = "Auto-reload interval must be > 0"
             raise ConfigReloadError(msg)
 
-        with self._lock:
-            if self._watch_thread and self._watch_thread.is_alive():
-                msg = "Auto-reload already enabled"
-                raise ConfigWatchAlreadyRunningError(msg)
-            self._watch_file = path
-            self._watch_interval = interval
-            self._stop_event.clear()
-            self._watch_thread = Thread(target=self._watch_loop, daemon=True)
-            thread = self._watch_thread
-
+        thread = self._create_thread(path, interval)
         if load_initial:
             try:
                 self.load_file(path)
@@ -184,6 +175,17 @@ class ConfigManager:
 
         if thread:
             thread.start()
+
+    def _create_thread(self, path: Path, interval: float) -> Thread:
+        with self._lock:
+            if self._watch_thread and self._watch_thread.is_alive():
+                msg = "Auto-reload already enabled"
+                raise ConfigWatchAlreadyRunningError(msg)
+            self._watch_file = path
+            self._watch_interval = interval
+            self._stop_event.clear()
+            self._watch_thread = Thread(target=self._watch_loop, daemon=True)
+        return self._watch_thread
 
     def disable_auto_reload(self, *, timeout: float = 2.0) -> None:
         with self._lock:
@@ -269,11 +271,7 @@ class ConfigManager:
                 cast(Handler, self._build_component("handler", item))
                 for item in handlers_spec
             ]
-            if merge:
-                logger.handlers.add(*handlers)
-            else:
-                logger.handlers.add(*handlers)
-
+            logger.handlers.add(*handlers)
         if "processors" in spec:
             processors_spec = spec["processors"]
             if not isinstance(processors_spec, list):
@@ -283,11 +281,7 @@ class ConfigManager:
                 cast(Processor, self._build_component("processor", item))
                 for item in processors_spec
             ]
-            if merge:
-                logger.processors.add(*processors)
-            else:
-                logger.processors.add(*processors)
-
+            logger.processors.add(*processors)
         if "filters" in spec:
             filters_spec = spec["filters"]
             if not isinstance(filters_spec, list):
@@ -297,11 +291,7 @@ class ConfigManager:
                 cast("Filter", self._build_component("filter", item))
                 for item in filters_spec
             ]
-            if merge:
-                logger.filters.add(*filters)
-            else:
-                logger.filters.add(*filters)
-
+            logger.filters.add(*filters)
         if "propagate" in spec:
             logger._logger_state.propagate = bool(spec["propagate"])
 
@@ -313,21 +303,13 @@ class ConfigManager:
             if not isinstance(context, dict):
                 msg = "Logger key 'context' must be a dict"
                 raise ConfigSpecError(msg)
-            if merge:
-                logger.context.update(**context)
-            else:
-                logger.context.update(**context)
-
+            logger.context.update(**context)
         if "tags" in spec:
             tags = spec["tags"]
             if not isinstance(tags, list):
                 msg = "Logger key 'tags' must be a list"
                 raise ConfigSpecError(msg)
-            if merge:
-                logger.tags.add(*[str(tag) for tag in tags])
-            else:
-                logger.tags.add(*[str(tag) for tag in tags])
-
+            logger.tags.add(*[str(tag) for tag in tags])
         if "flags" in spec:
             flags = spec["flags"]
             if not isinstance(flags, dict):
@@ -382,10 +364,8 @@ class ConfigManager:
     def _as_level(value: object) -> LevelType:
         if isinstance(value, LevelType):
             return value
-        if isinstance(value, str):
-            level = Level.get_by_name(value)
-            if level:
-                return level
+        if isinstance(value, str) and (level := Level.get_by_name(value)):
+            return level
         msg = f"Unknown level: {value!r}"
         raise ConfigSpecError(msg)
 

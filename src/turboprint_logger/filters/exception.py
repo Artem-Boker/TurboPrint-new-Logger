@@ -25,6 +25,4 @@ class ExceptionFilter(Filter):
             exc_type = record.exception_info[0]
             matches = any(issubclass(exc_type, et) for et in self.exception_types)
 
-        if self.include:
-            return matches
-        return not matches
+        return matches if self.include else not matches

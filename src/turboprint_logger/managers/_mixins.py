@@ -33,8 +33,7 @@ class TemporaryMixin[T]:
                 if args:
                     msg = "Status temporary() accepts only keyword arguments."
                     raise TemporaryMixinError(msg)
-                unknown = set(kwargs) - {"status"}
-                if unknown:
+                if unknown := set(kwargs) - {"status"}:
                     names = ", ".join(sorted(unknown))
                     msg = f"Unexpected keyword argument(s): {names}"
                     raise TemporaryMixinError(msg)

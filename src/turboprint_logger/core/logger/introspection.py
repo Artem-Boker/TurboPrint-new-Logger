@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from turboprint_logger.core.config import Config
 from turboprint_logger.core.levels import Level, LevelType
 from turboprint_logger.core.logger._typing import _LoggerBaseState
@@ -10,9 +8,6 @@ from turboprint_logger.exceptions.core.levels import (
     InvalidLevelError,
     InvalidLevelTypeError,
 )
-
-if TYPE_CHECKING:
-    pass
 
 __all__ = ("apply_config",)
 

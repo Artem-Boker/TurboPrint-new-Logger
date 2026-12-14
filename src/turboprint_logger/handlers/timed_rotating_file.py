@@ -103,7 +103,7 @@ class TimedRotatingFileHandler(FileHandler):
 
     @staticmethod
     def _compressed_path(path: Path) -> Path:
-        return path.with_suffix(path.suffix + ".gz")
+        return path.with_suffix(f"{path.suffix}.gz")
 
     def _rotate(self) -> None:
         with self._lock:

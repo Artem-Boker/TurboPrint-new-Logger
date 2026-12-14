@@ -22,5 +22,4 @@ class TagFilter(Filter):
 
     def filter(self, record: Record) -> bool:
         includes = all(tag in record.tags for tag in self.include)
-        excludes = any(tag in record.tags for tag in self.exclude)
-        return includes and not excludes
+        return includes and all(tag not in record.tags for tag in self.exclude)

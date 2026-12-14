@@ -42,8 +42,7 @@ class MetricsManager:
         with self._lock:
             result = {}
             for level_int, count in self._metrics.items():
-                level = Level.get_by_value(level_int)
-                if level:
+                if level := Level.get_by_value(level_int):
                     result[level] = count
             return result
 

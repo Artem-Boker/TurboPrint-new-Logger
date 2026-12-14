@@ -112,7 +112,7 @@ class Container:
             best: Config | None = None
             best_len = -1
             for prefix, cfg in self._prefix_configs.items():
-                if (name == prefix or name.startswith(prefix + ".")) and len(
+                if (name == prefix or name.startswith(f"{prefix}.")) and len(
                     prefix
                 ) > best_len:
                     best = cfg

@@ -28,10 +28,10 @@ class RoutedHandler(Handler):
     def emit(self, record: Record) -> None:
         for predicate, handler in self.routes:
             if predicate(record):
-                handler.emit(record)
+                handler.handle(record)
                 return
         if self.default:
-            self.default.emit(record)
+            self.default.handle(record)
 
     def close(self) -> None:
         for handler in self.routes:

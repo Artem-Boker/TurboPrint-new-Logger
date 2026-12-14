@@ -98,15 +98,15 @@ class LoggerProcessing:
 
         try:
             # 2. global filters
-            if not (
+            if (
                 global_manager.status.global_filters
                 and self._logger.status.global_filters
-            ) or not self._apply_filters(record, global_manager.filters.get()):
+            ) and not self._apply_filters(record, global_manager.filters.get()):
                 return None
             # 3. local filters
-            if not (
+            if (
                 global_manager.status.filters and self._logger.status.filters
-            ) or not self._apply_filters(record, self._logger.filters.get()):
+            ) and not self._apply_filters(record, self._logger.filters.get()):
                 return None
             self._managers_state.metrics.add(record.level)
             # 4. global handlers

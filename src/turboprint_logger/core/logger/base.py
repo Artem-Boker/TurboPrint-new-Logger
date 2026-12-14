@@ -100,7 +100,7 @@ class Logger(
             parent = self
         else:
             parent_name = name.rsplit(".", 1)[0] if "." in name else "root"
-            parent = self.get_logger(parent_name)
+            parent = self.get_logger(parent_name, config, container)
 
         self._logger = self
         self._logger_state = _LoggerBaseState(

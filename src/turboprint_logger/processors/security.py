@@ -21,6 +21,7 @@ _DEFAULT_FIELD_PATTERNS = [
 ]
 
 
+# TODO: Добавить маскирование сообщений
 class SecurityProcessor(Processor):
     __slots__ = ("_compiled_patterns", "mask_char")
 

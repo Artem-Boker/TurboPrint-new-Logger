@@ -15,7 +15,7 @@ __all__ = ("StreamHandler",)
 
 
 class StreamHandler(Handler):
-    __slots__ = ("_closed", "_lock", "stream")
+    __slots__ = ("_closed", "_lock", "end", "stream")
 
     def __init__(
         self,
@@ -23,11 +23,13 @@ class StreamHandler(Handler):
         level: LevelType = Level.NOTSET,
         formatter: Formatter | None = None,
         filters: list[Filter] | None = None,
+        end: str = "\n",
     ) -> None:
         super().__init__(level, formatter, filters)
         if not callable(getattr(stream, "write", None)):
             msg = "stream must provide a callable 'write' method"
             raise InvalidStreamError(msg)
+        self.end = end
         self.stream = stream
         self._closed = False
         self._lock = RLock()
@@ -36,7 +38,7 @@ class StreamHandler(Handler):
         with self._lock:
             formatter = self.formatter or record.logger.formatter.get()
             try:
-                self.stream.write(formatter.format(record) + "\n")
+                self.stream.write(formatter.format(record) + self.end)
             except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
                     f"{exc.__class__.__name__}[{self.__class__.__name__}]: Failed to write to stream: {exc}"  # ruff: ignore[line-too-long]

@@ -64,13 +64,13 @@ class Record:
     def record_mode(self) -> Literal["readonly", "mutable"]:
         return self._record_mode
 
-    def lock(self) -> None:
+    def _lock(self) -> None:
         object.__setattr__(self, "_record_mode", "readonly")  # ruff: ignore[unnecessary-dunder-call]
         object.__setattr__(self, "context", MappingProxyType(self.context))  # ruff: ignore[unnecessary-dunder-call]
         object.__setattr__(self, "flags", MappingProxyType(self.flags))  # ruff: ignore[unnecessary-dunder-call]
         object.__setattr__(self, "tags", frozenset(self.tags))  # ruff: ignore[unnecessary-dunder-call]
 
-    def unlock(self) -> None:
+    def _unlock(self) -> None:
         object.__setattr__(self, "_record_mode", "mutable")  # ruff: ignore[unnecessary-dunder-call]
         object.__setattr__(self, "context", dict(self.context))  # ruff: ignore[unnecessary-dunder-call]
         object.__setattr__(self, "flags", dict(self.flags))  # ruff: ignore[unnecessary-dunder-call]

@@ -85,50 +85,42 @@ class LoggerProcessing:
         return merged
 
     def process(self, record: Record) -> Record | None:
-        global_manager = self._logger_state.container.globals
+        glob_manager = self._logger_state.container.globals
+        glob_status = glob_manager.status
 
-        processors = list(global_manager.processors.get())
-        for logger in self._get_logger_chain():
-            processors.extend(logger.processors.get())
+        processors = list(glob_manager.processors.get())
+        if glob_manager.propagate:
+            for logger in self._get_logger_chain():
+                processors.extend(logger.processors.get())
+        else:
+            processors.extend(self._logger.processors.get())
 
         # 1. start processors
-        record.unlock()
-        record, applied_processors = self._apply_processors(record, processors)
-        record.lock()
-
-        try:  # ruff: ignore[too-many-statements-in-try-clause]
-            # 2. global filters
-            if (
-                global_manager.status.global_filters
-                and self._logger.status.global_filters
-            ) and not self._apply_filters(record, global_manager.filters.get()):
-                return None
-            # 3. local filters
-            if (
-                global_manager.status.filters and self._logger.status.filters
-            ) and not self._apply_filters(record, self._logger.filters.get()):
-                return None
-            self._managers_state.metrics.add(record.level)
-            # 4. global handlers
-            if (
-                global_manager.status.global_handlers
-                and self._logger.status.global_handlers
-            ):
-                self._apply_handlers(record, global_manager.handlers.get())
-            # 5. local handlers
-            if global_manager.status.handlers and self._logger.status.handlers:
-                self._apply_handlers(record, self._logger.handlers.get())
-        except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
-            write_error(f"Error processing record: {exc}")
-        finally:
-            # 6. end processors
-            for processor in reversed(applied_processors):
-                try:
-                    processor.end(record)
-                except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
-                    write_error(
-                        f"Error ending processor {processor.__class__.__name__}: {exc}"
-                    )
+        record._unlock()
+        record, applied_processors = self._apply_start_processors(record, processors)
+        record._lock()
+        # 2. global filters
+        if (
+            glob_status.global_filters and self._logger.status.global_filters
+        ) and not self._apply_filters(record, glob_manager.filters.get()):
+            return None
+        # 3. propagation filters
+        if glob_status.filters:
+            for logger in self._get_logger_chain():
+                if logger.status.filters and not self._apply_filters(
+                    record, logger.filters.get()
+                ):
+                    return None
+        # 4. add metrics
+        self._managers_state.metrics.add(record.level)
+        # 5. global handlers
+        if glob_status.global_handlers and self._logger.status.global_handlers:
+            self._apply_handlers(record, glob_manager.handlers.get())
+        # 6. local handlers
+        if glob_status.handlers and self._logger.status.handlers:
+            self._apply_handlers(record, self._logger.handlers.get())
+        # 7. end processors
+        self._apply_end_processors(record, reversed(applied_processors))
 
         return record
 
@@ -142,7 +134,7 @@ class LoggerProcessing:
         return logger_chain
 
     @staticmethod
-    def _apply_processors(
+    def _apply_start_processors(
         record: Record, processors: Iterable[Processor]
     ) -> tuple[Record, list[Processor]]:
         applied_processors: list[Processor] = []
@@ -158,6 +150,16 @@ class LoggerProcessing:
                 record = result
             applied_processors.append(processor)
         return record, applied_processors
+
+    @staticmethod
+    def _apply_end_processors(record: Record, processors: Iterable[Processor]) -> None:
+        for processor in processors:
+            try:
+                processor.end(record)
+            except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
+                write_error(
+                    f"Error ending processor {processor.__class__.__name__}: {exc}"
+                )
 
     @staticmethod
     def _apply_filters(record: Record, filters: Iterable[Filter]) -> bool:

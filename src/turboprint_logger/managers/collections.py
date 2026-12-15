@@ -44,8 +44,8 @@ class ManagersCollection:
         tags: list[str] | None = None,
         flags: dict[str, bool] | None = None,
         *,
-        logger_propagate: bool = False,
-        logger_status: bool | None = None,
+        logger_propagate: bool = True,
+        logger_status: bool = True,
     ) -> None:
         self.level = LevelManager(level)
         self.formatter = FormatterManager(formatter)
@@ -55,9 +55,7 @@ class ManagersCollection:
         self.context = ContextManager(**(context or {}))
         self.tags = TagsManager(*(tags or ()))
         self.flags = FlagsManager(**(flags or {}))
-        self.status = StatusManager(
-            logger=logger_status if logger_status is not None else True
-        )
+        self.status = StatusManager(logger=logger_status)
         self.propagate = logger_propagate
 
     def __str__(self) -> str:

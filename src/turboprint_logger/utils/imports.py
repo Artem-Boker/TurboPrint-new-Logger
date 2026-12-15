@@ -13,7 +13,7 @@ _KNOWN_AVAILABLE: set[tuple[str, str | None]] = set()
 _KNOWN_UNAVAILABLE: set[tuple[str, str | None]] = set()
 
 
-def try_import(module: str, name: str | None = None) -> Any | None:  # noqa: ANN401
+def try_import(module: str, name: str | None = None) -> Any | None:  # ruff: ignore[any-type]
     OPTIONAL.add(module.partition(".")[0])
     key = (module, name)
 

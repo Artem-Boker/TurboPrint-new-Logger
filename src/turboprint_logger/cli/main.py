@@ -8,16 +8,16 @@ __all__ = ("start",)
 class Main:
     def __init__(self) -> None:
         try:
-            import rich  # pyright: ignore[reportMissingImports] # noqa: F401, PLC0415
-            import typer  # pyright: ignore[reportMissingImports] # noqa: PLC0415
+            import rich  # pyright: ignore[reportMissingImports] # ruff: ignore[unused-import, import-outside-top-level]
+            import typer  # pyright: ignore[reportMissingImports] # ruff: ignore[import-outside-top-level]
         except ImportError as exc:
             msg = "cli extra libraries is not installed"
             raise LibraryImportError(msg) from exc
         self.Typer = typer.Typer
 
     def start(self) -> None:
-        from turboprint_logger.cli import commands  # noqa: PLC0415
-        from turboprint_logger.cli.base import register_commands  # noqa: PLC0415
+        from turboprint_logger.cli import commands  # ruff: ignore[import-outside-top-level]
+        from turboprint_logger.cli.base import register_commands  # ruff: ignore[import-outside-top-level]
 
         self.app = self.Typer(
             invoke_without_command=True,

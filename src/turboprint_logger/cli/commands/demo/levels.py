@@ -4,7 +4,8 @@ from itertools import batched
 from typing import Annotated
 
 from colorama import Style
-from rich.table import Column, Table, Text
+from rich.table import Column, Table
+from rich.text import Text
 from typer import Option, Typer
 
 from turboprint_logger.cli.base import console
@@ -41,13 +42,11 @@ def levels(
         for level in group:
             if row:
                 row.append("|")
-            row.extend(
-                (
-                    level.emoji or "",
-                    Text.from_ansi(f"{level.color}{level.name}{Style.RESET_ALL}"),
-                    str(level.value),
-                )
-            )
+            row.extend((
+                level.emoji or "",
+                Text.from_ansi(f"{level.color}{level.name}{Style.RESET_ALL}"),
+                str(level.value),
+            ))
         table.add_row(*row)
 
     console.print(table)

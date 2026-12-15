@@ -23,7 +23,7 @@ class CooldownFilter(Filter):
         self.field = key
         self.cooldown_keys: ContextVar[dict[str, float]] = ContextVar(
             "cooldown_keys",
-            default={},  # noqa: B039
+            default={},  # ruff: ignore[mutable-contextvar-default]
         )
         self.last_cooldown = 0.0
 

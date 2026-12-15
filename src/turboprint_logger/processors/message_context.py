@@ -15,7 +15,8 @@ class MessageContextProcessor(Processor):
         self.context = context
 
     def start(self, record: Record) -> Record:
-        record.message = Template(record.message).safe_substitute(
-            {**record.context, **self.context}
-        )
+        record.message = Template(record.message).safe_substitute({
+            **record.context,
+            **self.context,
+        })
         return record

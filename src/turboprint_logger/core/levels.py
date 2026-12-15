@@ -46,9 +46,9 @@ class LevelType:
         self._color = color
         if alias_emoji_code and alias_emoji_code.strip():
             self._raw_emoji = alias_emoji_code.strip().lower()
-            if self._raw_emoji.startswith(":"):
+            if not self._raw_emoji.startswith(":"):
                 self._raw_emoji = f":{self._raw_emoji}"
-            if self._raw_emoji.endswith(":"):
+            if not self._raw_emoji.endswith(":"):
                 self._raw_emoji = f"{self._raw_emoji}:"
         else:
             self._raw_emoji = None
@@ -116,7 +116,7 @@ class LevelMeta(type):
         cls._levels_by_value = {level.value: level for level in cls._standard_levels}
 
     def __str__(self) -> str:
-        return f"{self.__name__}(standard_levels_count={len(self._standard_levels)}, custom_levels_count={len(self._custom_levels)})"  # noqa: E501
+        return f"{self.__name__}(standard_levels_count={len(self._standard_levels)}, custom_levels_count={len(self._custom_levels)})"  # ruff: ignore[line-too-long]
 
     def __repr__(self) -> str:
         level_cls = cast("type[Level]", self)
@@ -135,17 +135,18 @@ class Level(metaclass=LevelMeta):
     LOG = LevelType("LOG", 40, Fore.CYAN, "page_facing_up")
     INFO = LevelType("INFO", 50, Fore.LIGHTBLUE_EX, "information")
     NOTICE = LevelType("NOTICE", 60, Fore.LIGHTYELLOW_EX, "loudspeaker")
-    SUCCESS = LevelType("SUCCESS", 70, Fore.GREEN, "check_mark_button")
+    SUCCESS = LevelType("SUCCESS", 70, Fore.GREEN, "check_mark")
     PERFORMANCE = LevelType("PERFORMANCE", 80, Fore.LIGHTMAGENTA_EX, "high_voltage")
     EVENT = LevelType("EVENT", 90, Fore.LIGHTCYAN_EX, "bullseye")
-    WARNING = LevelType("WARNING", 100, Fore.YELLOW, "warning")
-    SECURITY = LevelType("SECURITY", 110, Fore.LIGHTGREEN_EX, "locked")
-    ERROR = LevelType("ERROR", 120, Fore.LIGHTRED_EX, "cross_mark")
-    AUDIT = LevelType("AUDIT", 130, Fore.LIGHTYELLOW_EX, "clipboard")
-    CRITICAL = LevelType("CRITICAL", 140, Style.BRIGHT + Fore.LIGHTRED_EX, "collision")
-    ALERT = LevelType("ALERT", 150, Style.BRIGHT + Fore.YELLOW, "police_car_light")
-    FATAL = LevelType("FATAL", 160, Style.BRIGHT + Fore.RED, "skull_and_crossbones")
-    EMERGENCY = LevelType("EMERGENCY", 170, Style.BRIGHT + Fore.RED, "ambulance")
+    FAIL = LevelType("FAIL", 100, Fore.RED, "cross_mark")
+    WARNING = LevelType("WARNING", 110, Fore.YELLOW, "warning")
+    SECURITY = LevelType("SECURITY", 120, Fore.LIGHTGREEN_EX, "locked")
+    ERROR = LevelType("ERROR", 130, Fore.LIGHTRED_EX, "fire")
+    AUDIT = LevelType("AUDIT", 140, Fore.LIGHTYELLOW_EX, "clipboard")
+    CRITICAL = LevelType("CRITICAL", 150, Style.BRIGHT + Fore.LIGHTRED_EX, "collision")
+    ALERT = LevelType("ALERT", 160, Style.BRIGHT + Fore.YELLOW, "police_car_light")
+    FATAL = LevelType("FATAL", 170, Style.BRIGHT + Fore.RED, "skull_and_crossbones")
+    EMERGENCY = LevelType("EMERGENCY", 180, Style.BRIGHT + Fore.RED, "ambulance")
 
     @classmethod
     def get_by_name(cls, name: str) -> LevelType | None:

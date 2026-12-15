@@ -28,7 +28,7 @@ class RotatingFileHandler(FileHandler):
         "max_lines",
     )
 
-    def __init__(  # noqa: PLR0913
+    def __init__(  # ruff: ignore[too-many-parameters]
         self,
         file_path: str | Path,
         level: LevelType = Level.NOTSET,
@@ -55,7 +55,7 @@ class RotatingFileHandler(FileHandler):
             truncate_on_open=truncate_on_open,
         )
         if max_bytes is None and max_lines is None:
-            msg = f"{self.__class__.__name__} required at least one of max_bytes or max_lines"  # noqa: E501
+            msg = f"{self.__class__.__name__} required at least one of max_bytes or max_lines"  # ruff: ignore[line-too-long]
             raise FileHandlerConfigError(msg)
         self.compress = compress
         self.max_bytes = max_bytes
@@ -132,7 +132,7 @@ class RotatingFileHandler(FileHandler):
                     ):
                         copyfileobj(f_in, f_out)
                     dst.unlink(missing_ok=True)
-                except Exception:  # noqa: BLE001
+                except Exception:  # ruff: ignore[catch-exception-or-base-exception]
                     with suppress(OSError):
                         compressed_path.unlink(missing_ok=True)
 

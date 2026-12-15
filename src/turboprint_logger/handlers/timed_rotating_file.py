@@ -31,7 +31,7 @@ class TimedRotatingFileHandler(FileHandler):
         "when",
     )
 
-    def __init__(  # noqa: PLR0913
+    def __init__(  # ruff: ignore[too-many-parameters]
         self,
         file_path: str | Path,
         level: LevelType = Level.NOTSET,
@@ -139,7 +139,7 @@ class TimedRotatingFileHandler(FileHandler):
                     ):
                         copyfileobj(f_in, f_out)
                     dst.unlink(missing_ok=True)
-                except Exception:  # noqa: BLE001
+                except Exception:  # ruff: ignore[catch-exception-or-base-exception]
                     with suppress(OSError):
                         compressed_path.unlink(missing_ok=True)
 

@@ -48,7 +48,7 @@ class TimedDecorator:
         if iscoroutinefunction(func):
 
             @wraps(func)
-            async def async_wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
+            async def async_wrapper(*args, **kwargs) -> Any:  # ruff: ignore[any-type]
                 start = perf_counter()
                 try:
                     return await func(*args, **kwargs)
@@ -65,7 +65,7 @@ class TimedDecorator:
             return cast(FuncT, async_wrapper)
 
         @wraps(func)
-        def wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
+        def wrapper(*args, **kwargs) -> Any:  # ruff: ignore[any-type]
             start = perf_counter()
             try:
                 return func(*args, **kwargs)

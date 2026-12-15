@@ -24,11 +24,11 @@ class CallbackFormatter(Formatter):
     def format(self, record: Record) -> str:
         try:
             result = self._fn(record)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
             if self._on_error is not None:
                 try:
                     return self._on_error(record, exc)
-                except Exception as inner:  # noqa: BLE001
+                except Exception as inner:  # ruff: ignore[catch-exception-or-base-exception]
                     write_error(
                         f"{type(inner).__name__}[{self.__class__.__name__}"
                         f".on_error]: {inner}"

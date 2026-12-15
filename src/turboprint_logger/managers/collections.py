@@ -33,7 +33,7 @@ class ManagersCollection:
     )
 
     # Публичный конструктор: позиционные параметры — часть заявленного API.
-    def __init__(  # noqa: PLR0913, PLR0917
+    def __init__(  # ruff: ignore[too-many-parameters, too-many-positional-parameters]
         self,
         level: LevelType | None = None,
         formatter: Formatter | None = None,

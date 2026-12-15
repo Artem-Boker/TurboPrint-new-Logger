@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from turboprint_logger.core.config import Config
 from turboprint_logger.core.levels import Level, LevelType
-from turboprint_logger.core.logger._typing import _LoggerBaseState
 from turboprint_logger.core.logger.managers import LoggerManagersState
+from turboprint_logger.core.logger.types import LoggerBaseState
 from turboprint_logger.exceptions.core.levels import (
     InvalidLevelError,
     InvalidLevelTypeError,
@@ -31,8 +31,8 @@ def resolve_level(value: object) -> LevelType:
     raise InvalidLevelTypeError(msg)
 
 
-def apply_config(  # noqa: C901
-    logger_state: _LoggerBaseState, managers_state: LoggerManagersState, config: Config
+def apply_config(  # ruff: ignore[complex-structure]
+    logger_state: LoggerBaseState, managers_state: LoggerManagersState, config: Config
 ) -> None:
     if config.level is not None:
         managers_state.level.set(resolve_level(config.level))

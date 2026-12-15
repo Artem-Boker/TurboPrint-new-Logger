@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import override
+
 from turboprint_logger.core.levels import Level, LevelType
 from turboprint_logger.core.record import Record
 from turboprint_logger.interfaces import Filter, Formatter, Handler
@@ -19,8 +21,10 @@ class NullHandler(Handler):
     ) -> None:
         super().__init__(level, formatter, filters)
 
-    def emit(self, record: Record) -> None:  # noqa: ARG002
+    @override
+    def emit(self, record: Record) -> None:
         return None
 
+    @override
     def close(self) -> None:
         return None

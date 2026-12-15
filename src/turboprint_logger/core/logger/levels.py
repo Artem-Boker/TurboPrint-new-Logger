@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from sys import _getframe, exc_info
+from sys import _getframe, exc_info  # ruff: ignore[import-private-name]
 from types import FrameType
 from typing import Any
 
 from turboprint_logger.core.levels import Level, LevelType
-from turboprint_logger.core.logger._typing import _LoggerState
+from turboprint_logger.core.logger.types import LoggerState
 from turboprint_logger.core.record import ExcInfo, Record
 
 __all__ = ("LoggerLevelMixin",)
@@ -22,10 +22,10 @@ def _get_frame() -> FrameType:
     return _getframe()
 
 
-class LoggerLevelMixin(_LoggerState):
+class LoggerLevelMixin(LoggerState):
     __slots__ = ()
 
-    def log(  # noqa: PLR0913
+    def log(  # ruff: ignore[too-many-parameters]
         self,
         level: LevelType,
         message: str,

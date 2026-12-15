@@ -17,7 +17,7 @@ class TimestampProcessor(Processor):
         self,
         field: str = "timestamp",
         *,
-        format: Literal["iso", "epoch"] | Callable[[datetime], str] = "iso",  # noqa: A002
+        format: Literal["iso", "epoch"] | Callable[[datetime], str] = "iso",  # ruff: ignore[builtin-parameter-shadowing]
     ) -> None:
         self.field = field
         self.format = format

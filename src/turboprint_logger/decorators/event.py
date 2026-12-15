@@ -28,7 +28,7 @@ class EventDecorator:
         "logger",
     )
 
-    def __init__(  # noqa: PLR0913
+    def __init__(  # ruff: ignore[too-many-parameters]
         self,
         logger: str | Logger | None = None,
         level: LevelType = Level.EVENT,
@@ -75,30 +75,26 @@ class EventDecorator:
             (self.arg_parser(arg) for arg in args),
             (f"{key}={self.arg_parser(value)}" for key, value in kwargs.items()),
         )
-        return filter_reserved(
-            {
-                **self.default_context,
-                "event": "entry",
-                "function": func.__name__,
-                "args": ", ".join(arg_parts),
-            }
-        )
+        return filter_reserved({
+            **self.default_context,
+            "event": "entry",
+            "function": func.__name__,
+            "args": ", ".join(arg_parts),
+        })
 
     def _build_exit_extra(
         self,
         func: FuncT,  # pyright: ignore[reportInvalidTypeVarUse]
         duration: float,
-        result: Any,  # noqa: ANN401
+        result: Any,  # ruff: ignore[any-type]
     ) -> dict[str, Any]:
-        return filter_reserved(
-            {
-                **self.default_context,
-                "event": "exit",
-                "function": func.__name__,
-                "duration": str(round(duration, 3)),
-                "result": repr(result),
-            }
-        )
+        return filter_reserved({
+            **self.default_context,
+            "event": "exit",
+            "function": func.__name__,
+            "duration": str(round(duration, 3)),
+            "result": repr(result),
+        })
 
     def _build_exc_extra(
         self,
@@ -106,21 +102,19 @@ class EventDecorator:
         duration: float,
         exc: BaseException,
     ) -> dict[str, Any]:
-        return filter_reserved(
-            {
-                **self.default_context,
-                "event": "exception",
-                "function": func.__name__,
-                "duration": str(round(duration, 3)),
-                "exception": repr(exc),
-            }
-        )
+        return filter_reserved({
+            **self.default_context,
+            "event": "exception",
+            "function": func.__name__,
+            "duration": str(round(duration, 3)),
+            "exception": repr(exc),
+        })
 
     def __call__(self, func: FuncT) -> FuncT:
         if iscoroutinefunction(func):
 
             @wraps(func)
-            async def async_wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
+            async def async_wrapper(*args, **kwargs) -> Any:  # ruff: ignore[any-type]
                 entry_extra = self._build_entry_extra(func, args, kwargs)
                 self.logger.log(
                     self.level,
@@ -151,7 +145,7 @@ class EventDecorator:
             return cast(FuncT, async_wrapper)
 
         @wraps(func)
-        def wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
+        def wrapper(*args, **kwargs) -> Any:  # ruff: ignore[any-type]
             entry_extra = self._build_entry_extra(func, args, kwargs)
             self.logger.log(
                 self.level,

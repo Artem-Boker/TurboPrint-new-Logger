@@ -18,5 +18,5 @@ class SamplingFilter(Filter):
             raise SamplingRateError(msg)
         self.rate = rate
 
-    def filter(self, record: Record) -> bool:  # noqa: ARG002
-        return random() < self.rate  # noqa: S311
+    def filter(self, record: Record) -> bool:  # ruff: ignore[unused-method-parameter]
+        return random() < self.rate  # ruff: ignore[suspicious-non-cryptographic-random-usage]

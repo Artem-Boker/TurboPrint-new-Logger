@@ -34,7 +34,7 @@ class RetryDecorator:
         "warning_message",
     )
 
-    def __init__(  # noqa: PLR0913, PLR0917
+    def __init__(  # ruff: ignore[too-many-parameters, too-many-positional-parameters]
         self,
         max_attempts: int = 3,
         delay: float = 1.0,
@@ -44,7 +44,7 @@ class RetryDecorator:
         success_level: LevelType = Level.SUCCESS,
         success_message: str = "${function} succeeded after ${attempt} attempt",
         warning_level: LevelType = Level.WARNING,
-        warning_message: str = "Attempt ${attempt} for ${function} failed[${exception_type}]: ${exception}",  # noqa: E501
+        warning_message: str = "Attempt ${attempt} for ${function} failed[${exception_type}]: ${exception}",  # ruff: ignore[line-too-long]
         error_level: LevelType = Level.ERROR,
         error_message: str = "Function ${function} failed after ${attempt} attempt",
     ) -> None:
@@ -103,7 +103,8 @@ class RetryDecorator:
             self.error_message.safe_substitute(function=func_name, attempt=attempt),
         )
 
-    def _raise_final(self, func_name: str, last_exc: Exception | None) -> None:
+    @staticmethod
+    def _raise_final(func_name: str, last_exc: Exception | None) -> None:
         if last_exc:
             msg = (
                 f"{func_name}, last exception {last_exc.__class__.__name__}: {last_exc}"
@@ -112,11 +113,11 @@ class RetryDecorator:
         msg = "Unknown error in retry"
         raise UnknownRetryError(msg)
 
-    def __call__(self, func: FuncT) -> FuncT:  # noqa: C901
+    def __call__(self, func: FuncT) -> FuncT:  # ruff: ignore[complex-structure]
         if iscoroutinefunction(func):
 
             @wraps(func)
-            async def async_wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
+            async def async_wrapper(*args, **kwargs) -> Any:  # ruff: ignore[any-type]
                 attempt = 0
                 last_exc: Exception | None = None
                 for attempt in range(1, self.max_attempts + 1):
@@ -143,7 +144,7 @@ class RetryDecorator:
             return cast(FuncT, async_wrapper)
 
         @wraps(func)
-        def wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
+        def wrapper(*args, **kwargs) -> Any:  # ruff: ignore[any-type]
             attempt = 0
             last_exc: Exception | None = None
             for attempt in range(1, self.max_attempts + 1):

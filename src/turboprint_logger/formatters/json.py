@@ -25,7 +25,7 @@ class JSONFormatter(StructuredFormatter):
                 .decode("utf-8")
             )
         if not (dumps := _ujson_dumps):
-            from json import dumps  # noqa: PLC0415
+            from json import dumps  # ruff: ignore[import-outside-top-level]
         return dumps(
             data, ensure_ascii=False, default=self._default_serializer, sort_keys=False
         )

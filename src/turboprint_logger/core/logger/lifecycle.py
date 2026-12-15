@@ -3,13 +3,13 @@ from __future__ import annotations
 from contextlib import suppress
 
 from turboprint_logger.core.config import Config
-from turboprint_logger.core.logger._typing import _LoggerState
 from turboprint_logger.core.logger.introspection import apply_config
+from turboprint_logger.core.logger.types import LoggerState
 
 __all__ = ("LoggerLifecycleMixin",)
 
 
-class LoggerLifecycleMixin(_LoggerState):
+class LoggerLifecycleMixin(LoggerState):
     __slots__ = ()
 
     def configure(self, config: Config) -> None:

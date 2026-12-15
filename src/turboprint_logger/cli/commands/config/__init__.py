@@ -3,7 +3,7 @@ from __future__ import annotations
 from . import (
     diff,
     doctor,
-    format,  # noqa: A004
+    format,  # ruff: ignore[builtin-import-shadowing]
     generate,
     inspect,
     lint,

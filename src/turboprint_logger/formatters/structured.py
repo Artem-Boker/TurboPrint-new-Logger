@@ -38,7 +38,7 @@ class StructuredFormatter(Formatter):
         )
 
     @staticmethod
-    def _default_serializer(obj: Any) -> Any:  # noqa: ANN401
+    def _default_serializer(obj: Any) -> Any:  # ruff: ignore[any-type]
         if isinstance(obj, dict):
             return obj
         if isinstance(obj, (datetime, date, time)):

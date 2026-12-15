@@ -34,7 +34,7 @@ class FileHandler(Handler):
         "separator",
     )
 
-    def __init__(  # noqa: PLR0913
+    def __init__(  # ruff: ignore[too-many-parameters]
         self,
         file_path: str | Path,
         level: LevelType = Level.NOTSET,
@@ -128,18 +128,18 @@ class FileHandler(Handler):
             self._schedule_flush()
 
     def close(self) -> None:
-        try:
-            with self._lock:
-                self._closed = True
+        with self._lock:
+            self._closed = True
+            try:
                 if self._timer is not None:
                     self._timer.cancel()
                     self._timer = None
                 if self._file and not self._file.closed:
                     self._file.close()
-                self._file = None
-        except Exception as exc:
-            msg = f"Could not close file {self.file_path}: {exc}"
-            raise CloseException(msg) from exc
+            except Exception as exc:
+                msg = f"Could not close file {self.file_path}: {exc}"
+                raise CloseException(msg) from exc
+            self._file = None
 
     def _write(self, record: Record) -> None:
         with self._lock:
@@ -159,12 +159,12 @@ class FileHandler(Handler):
     def emit(self, record: Record) -> None:
         try:
             self._write(record)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
             write_error(f"{exc.__class__.__name__}[{self.__class__.__name__}]: {exc}")
             try:
                 self.reopen()
                 self._write(record)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
-                    f"{exc.__class__.__name__}[{self.__class__.__name__}]: Re-open to {self.file_path} failed: {exc}"  # noqa: E501
+                    f"{exc.__class__.__name__}[{self.__class__.__name__}]: Re-open to {self.file_path} failed: {exc}"  # ruff: ignore[line-too-long]
                 )

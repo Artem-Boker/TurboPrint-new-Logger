@@ -19,9 +19,9 @@ class ContextManager(TemporaryMixin[dict]):
         self._var: ContextVar[dict[str, Any]] = ContextVar(
             f"turboprint_context_{id(self)}"
         )
-        self._var.set(
-            {normalize_context_key(key): value for key, value in items.items()}
-        )
+        self._var.set({
+            normalize_context_key(key): value for key, value in items.items()
+        })
 
     def _snapshot(self) -> dict[str, Any]:
         return dict(self._var.get({}))
@@ -34,12 +34,10 @@ class ContextManager(TemporaryMixin[dict]):
 
     def update(self, **items) -> None:
         current = self._snapshot()
-        self._var.set(
-            {
-                **current,
-                **{normalize_context_key(key): value for key, value in items.items()},
-            }
-        )
+        self._var.set({
+            **current,
+            **{normalize_context_key(key): value for key, value in items.items()},
+        })
 
     def values(self) -> list[Any]:
         return list(self._snapshot().values())
@@ -59,7 +57,7 @@ class ContextManager(TemporaryMixin[dict]):
     def __iter__(self) -> Iterator[tuple[str, Any]]:
         return iter(list(self._snapshot().items()))
 
-    def __getitem__(self, key: str) -> Any:  # noqa: ANN401
+    def __getitem__(self, key: str) -> Any:  # ruff: ignore[any-type]
         key = normalize_context_key(key)
         return self._snapshot()[key]
 
@@ -71,13 +69,13 @@ class ContextManager(TemporaryMixin[dict]):
         current.pop(key)
         self._var.set(current)
 
-    def __setitem__(self, key: str, value: Any) -> None:  # noqa: ANN401
+    def __setitem__(self, key: str, value: Any) -> None:  # ruff: ignore[any-type]
         key = normalize_context_key(key)
         current = self._snapshot()
         self._var.set({**current, key: value})
 
     @contextmanager
-    def temporary(self, *, replace: bool = False, **items):  # noqa: ANN201
+    def temporary(self, *, replace: bool = False, **items):  # ruff: ignore[missing-return-annotation-for-public-function]
         if replace:
             new = {normalize_context_key(key): value for key, value in items.items()}
         else:

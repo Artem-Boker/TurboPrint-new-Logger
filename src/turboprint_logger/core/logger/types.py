@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -9,29 +10,19 @@ if TYPE_CHECKING:
     from turboprint_logger.core.logger.managers import LoggerManagersState
     from turboprint_logger.core.logger.processing import LoggerProcessing
 
-__all__ = ("_LoggerBaseState", "_LoggerState")
+__all__ = ("LoggerBaseState", "LoggerState")
 
 
-class _LoggerBaseState:
-    __slots__ = ("container", "logger_id", "name", "parent", "propagate")
-
-    def __init__(
-        self,
-        name: str,
-        logger_id: int,
-        container: Container,
-        parent: Logger,
-        *,
-        propagate: bool = True,
-    ) -> None:
-        self.name = name
-        self.logger_id = logger_id
-        self.container = container
-        self.propagate = propagate
-        self.parent = parent
+@dataclass(slots=True)
+class LoggerBaseState:
+    name: str
+    logger_id: int
+    container: Container
+    parent: Logger
+    propagate: bool = True
 
 
-class _LoggerState(ABC):
+class LoggerState(ABC):
     __slots__ = (
         "_introspection",
         "_logger",
@@ -40,6 +31,6 @@ class _LoggerState(ABC):
         "_processing",
     )
     _logger: Logger
-    _logger_state: _LoggerBaseState
+    _logger_state: LoggerBaseState
     _managers_state: LoggerManagersState
     _processing: LoggerProcessing

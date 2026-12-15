@@ -4,7 +4,7 @@ from dataclasses import dataclass, field, fields, replace
 from datetime import UTC, datetime
 from os import getpid
 from socket import gethostname
-from sys import _getframe
+from sys import _getframe  # ruff: ignore[import-private-name]
 from threading import get_ident
 from types import FrameType, MappingProxyType, TracebackType
 from typing import TYPE_CHECKING, Any, Literal
@@ -21,9 +21,14 @@ _HOSTNAME = gethostname()
 type ExcInfo = (
     tuple[type[BaseException], BaseException, TracebackType] | tuple[None, None, None]
 )
-_MUTABLE_FIELDS: frozenset[str] = frozenset(
-    {"message", "level", "context", "tags", "flags", "exception_info"}
-)
+_MUTABLE_FIELDS: frozenset[str] = frozenset({
+    "message",
+    "level",
+    "context",
+    "tags",
+    "flags",
+    "exception_info",
+})
 
 
 @dataclass(slots=True)
@@ -60,16 +65,16 @@ class Record:
         return self._record_mode
 
     def lock(self) -> None:
-        object.__setattr__(self, "_record_mode", "readonly")
-        object.__setattr__(self, "context", MappingProxyType(self.context))
-        object.__setattr__(self, "flags", MappingProxyType(self.flags))
-        object.__setattr__(self, "tags", frozenset(self.tags))
+        object.__setattr__(self, "_record_mode", "readonly")  # ruff: ignore[unnecessary-dunder-call]
+        object.__setattr__(self, "context", MappingProxyType(self.context))  # ruff: ignore[unnecessary-dunder-call]
+        object.__setattr__(self, "flags", MappingProxyType(self.flags))  # ruff: ignore[unnecessary-dunder-call]
+        object.__setattr__(self, "tags", frozenset(self.tags))  # ruff: ignore[unnecessary-dunder-call]
 
     def unlock(self) -> None:
-        object.__setattr__(self, "_record_mode", "mutable")
-        object.__setattr__(self, "context", dict(self.context))
-        object.__setattr__(self, "flags", dict(self.flags))
-        object.__setattr__(self, "tags", set(self.tags))
+        object.__setattr__(self, "_record_mode", "mutable")  # ruff: ignore[unnecessary-dunder-call]
+        object.__setattr__(self, "context", dict(self.context))  # ruff: ignore[unnecessary-dunder-call]
+        object.__setattr__(self, "flags", dict(self.flags))  # ruff: ignore[unnecessary-dunder-call]
+        object.__setattr__(self, "tags", set(self.tags))  # ruff: ignore[unnecessary-dunder-call]
 
     def copy(self) -> Record:
         return replace(

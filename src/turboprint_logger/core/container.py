@@ -18,7 +18,7 @@ from turboprint_logger.utils.normalizers import (
 
 if TYPE_CHECKING:
     from turboprint_logger.core.logger import Logger
-    from turboprint_logger.core.logger._typing import LoggerManagersState
+    from turboprint_logger.core.logger.types import LoggerManagersState
 
 __all__ = ("Container", "get_default_container")
 
@@ -80,7 +80,7 @@ class Container:
             return cls._containers[name]
 
     def get_logger(self, name: str = "root", config: Config | None = None) -> Logger:
-        from turboprint_logger.core.logger.base import Logger  # noqa: PLC0415
+        from turboprint_logger.core.logger.base import Logger  # ruff: ignore[import-outside-top-level]
 
         name = normalize_logger_name(name)
         with self._container_lock:
@@ -170,7 +170,7 @@ class Container:
     def flush(self) -> None:
         seen: set[int] = set()
 
-        def _flush(manager) -> None:  # noqa: ANN001
+        def _flush(manager) -> None:  # ruff: ignore[unannotated-parameter]
             for handler in manager.get():
                 if id(handler) in seen:
                     continue
@@ -211,7 +211,7 @@ class Container:
         self._close_managers_handlers(self.defaults)
 
     @staticmethod
-    def _close_managers_handlers(manager) -> None:  # noqa: ANN001
+    def _close_managers_handlers(manager) -> None:  # ruff: ignore[unannotated-parameter]
         for handler in tuple(manager.handlers.get()):
             with suppress(Exception):
                 handler.close()
@@ -230,7 +230,7 @@ class Container:
         return new_container
 
     @staticmethod
-    def _copy_managers_state(src, dst) -> None:  # noqa: ANN001
+    def _copy_managers_state(src, dst) -> None:  # ruff: ignore[unannotated-parameter]
         dst.level.set(src.level.get())
         dst.formatter.set(src.formatter.get())
         dst.handlers.add(*src.handlers.get())

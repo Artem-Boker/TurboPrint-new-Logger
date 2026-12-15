@@ -23,7 +23,7 @@ class StatusComponent(TemporaryMixin[bool]):
         with self._lock:
             return self._enabled
 
-    def set(self, status: bool) -> None:  # noqa: FBT001
+    def set(self, status: bool) -> None:  # ruff: ignore[boolean-annotated-positional-parameter]
         with self._lock:
             self._enabled = status
 

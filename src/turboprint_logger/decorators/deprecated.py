@@ -17,7 +17,7 @@ class DeprecatedDecorator:
 
     def __init__(
         self,
-        message: str = "The ${function} function has been deprecated and will be removed in a future release.",  # noqa: E501
+        message: str = "The ${function} function has been deprecated and will be removed in a future release.",  # ruff: ignore[line-too-long]
         logger: str | Logger | None = None,
         level: LevelType = Level.WARNING,
     ) -> None:
@@ -44,7 +44,7 @@ class DeprecatedDecorator:
         if iscoroutinefunction(func):
 
             @wraps(func)
-            async def async_wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
+            async def async_wrapper(*args, **kwargs) -> Any:  # ruff: ignore[any-type]
                 self.logger.log(
                     self.level, self.message.safe_substitute(function=func.__name__)
                 )
@@ -53,7 +53,7 @@ class DeprecatedDecorator:
             return cast(FuncT, async_wrapper)
 
         @wraps(func)
-        def wrapper(*args, **kwargs) -> Any:  # noqa: ANN401
+        def wrapper(*args, **kwargs) -> Any:  # ruff: ignore[any-type]
             self.logger.log(
                 self.level, self.message.safe_substitute(function=func.__name__)
             )

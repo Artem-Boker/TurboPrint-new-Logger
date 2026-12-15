@@ -14,12 +14,11 @@ _MISSING = object()
 
 
 class TemporaryMixin[T]:
-    __slots__ = ("_enabled", "_item", "_items", "_lock", "_thread_local")
     _lock: Lock | RLock
     _thread_local: local
 
     @contextmanager
-    def temporary(  # noqa: ANN202, C901, PLR0912, PLR0915
+    def temporary(  # ruff: ignore[missing-return-annotation-for-private-function, complex-structure, too-many-branches, too-many-statements]
         self,
         *args,
         replace: bool = True,
@@ -90,7 +89,7 @@ class TemporaryMixin[T]:
 
 class CollectionMixin(TemporaryMixin[T]):
     __slots__ = ("_items", "_lock", "_thread_local")
-    _items: list[T]  # ty: ignore[incompatible-mutable-override]
+    _items: list[T]
 
     def __init__(self, *items: T) -> None:
         self._lock = RLock()

@@ -31,7 +31,8 @@ class LoggingAdapter(logging.Handler):
             self._get_level(record.levelno)
         )
 
-    def _get_level(self, level: int) -> LevelType:
+    @staticmethod
+    def _get_level(level: int) -> LevelType:
         index = bisect_right(_SORTED_LEVELS, level) - 1
         if index < 0:
             return Level.NOTSET

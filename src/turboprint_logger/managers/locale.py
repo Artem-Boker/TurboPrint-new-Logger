@@ -24,7 +24,7 @@ class LocaleManager(TemporaryMixin[_SUPPORTED_LANGUAGES]):
 
     @classmethod
     @contextmanager
-    def temporary(cls, item: _SUPPORTED_LANGUAGES):  # noqa: ANN206
+    def temporary(cls, item: _SUPPORTED_LANGUAGES):  # ruff: ignore[missing-return-annotation-for-class-method]
         if not hasattr(cls._thread_local, "stack"):
             cls._thread_local.stack = []
         cls._thread_local.stack.append(cls.get())

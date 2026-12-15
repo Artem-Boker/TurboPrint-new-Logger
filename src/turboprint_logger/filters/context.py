@@ -26,7 +26,7 @@ class ContextFilter(Filter):
         if callable(condition):
             try:
                 return bool(condition(actual))
-            except Exception:  # noqa: BLE001
+            except Exception:  # ruff: ignore[catch-exception-or-base-exception]
                 return False
         elif isinstance(condition, Pattern):
             return bool(condition.search(str(actual)))  # type: ignore[no-matching-overload]

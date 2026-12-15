@@ -10,7 +10,7 @@ class FunctionLike(Protocol):
 
     __name__: str
 
-    def __call__(self, *args: Any, **kwargs: Any) -> Any: ...  # noqa: ANN401
+    def __call__(self, *args: Any, **kwargs: Any) -> Any: ...  # ruff: ignore[any-type]
 
 
 FuncT = TypeVar("FuncT", bound=FunctionLike)

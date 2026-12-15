@@ -56,7 +56,7 @@ class ConfigManager:
     )
 
     def __init__(self, container: Container | None = None) -> None:
-        from turboprint_logger.core.container import (  # noqa: PLC0415
+        from turboprint_logger.core.container import (  # ruff: ignore[import-outside-top-level]
             get_default_container,
         )
 
@@ -132,7 +132,7 @@ class ConfigManager:
         return config
 
     def apply(self, config: dict[str, Any], *, merge: bool = False) -> None:
-        from turboprint_logger.core.logger import Logger  # noqa: PLC0415
+        from turboprint_logger.core.logger import Logger  # ruff: ignore[import-outside-top-level]
 
         loggers = cast(dict[str, Any], config.get("loggers", {}))
         if not isinstance(loggers, dict):
@@ -221,7 +221,7 @@ class ConfigManager:
             elif signature != last_signature:
                 try:
                     self.load_file(path)
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                     write_error(
                         f"{exc.__class__.__name__}[{self.__class__.__name__}]: "
                         f"Auto-reload failed for {path}: {exc}"
@@ -236,7 +236,7 @@ class ConfigManager:
         self.register_factory("handler", self._build_handler)
         self.register_factory("processor", self._build_processor)
 
-    def _apply_logger(  # noqa: C901, PLR0912, PLR0915
+    def _apply_logger(  # ruff: ignore[complex-structure, too-many-branches, too-many-statements]
         self, logger: Logger, spec: dict[str, Any], *, merge: bool = False
     ) -> None:
         if not merge:
@@ -315,9 +315,9 @@ class ConfigManager:
             if not isinstance(flags, dict):
                 msg = "Logger key 'flags' must be a dict"
                 raise ConfigSpecError(msg)
-            logger.flags.update(
-                **{str(key): bool(value) for key, value in flags.items()}
-            )
+            logger.flags.update(**{
+                str(key): bool(value) for key, value in flags.items()
+            })
 
     def _build_component(self, kind: str, spec: str | dict[str, Any]) -> object:
         with self._lock:
@@ -369,7 +369,8 @@ class ConfigManager:
         msg = f"Unknown level: {value!r}"
         raise ConfigSpecError(msg)
 
-    def _build_formatter(self, spec: dict[str, Any]) -> Formatter:
+    @staticmethod
+    def _build_formatter(spec: dict[str, Any]) -> Formatter:
         name = str(spec.get("name", "")).strip()
         kwargs = spec.get("kwargs", {})
         if not name:
@@ -412,7 +413,8 @@ class ConfigManager:
             msg = f"Unable to build filter '{name}': {exc}"
             raise ConfigSpecError(msg) from exc
 
-    def _build_processor(self, spec: dict[str, Any]) -> Processor:
+    @staticmethod
+    def _build_processor(spec: dict[str, Any]) -> Processor:
         name = str(spec.get("name", "")).strip()
         kwargs = spec.get("kwargs", {})
         if not name:

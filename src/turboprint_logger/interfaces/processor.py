@@ -7,13 +7,13 @@ from turboprint_logger.core.record import Record
 __all__ = ("Processor",)
 
 
-class Processor(ABC):  # noqa: B024
+class Processor(ABC):  # ruff: ignore[abstract-base-class-without-abstract-method]
     __slots__ = ()
 
-    def start(self, record: Record) -> Record | None:
+    def start(self, record: Record) -> Record | None:  # ruff: ignore[unused-self]
         return record
 
-    def end(self, record: Record) -> None:  # noqa: ARG002
+    def end(self, record: Record) -> None:  # ruff: ignore[unused-method-parameter, unused-self]
         return None
 
     def __str__(self) -> str:

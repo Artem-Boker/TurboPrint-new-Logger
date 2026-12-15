@@ -36,7 +36,7 @@ _BAD_BOUNDARIES = re.compile(r"^[_.-]|[_.-]$", re.IGNORECASE)
 _BAD_DOUBLE = re.compile(r"[_.-]{2,}", re.IGNORECASE)
 
 
-def _normalize(  # noqa: PLR0913
+def _normalize(  # ruff: ignore[too-many-parameters]
     error_message: str,
     exception_type: type[NormalizerException],
     reserved: Iterable[str],

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from turboprint_logger.core.logger._typing import _LoggerState
+from turboprint_logger.core.logger.types import LoggerState
 from turboprint_logger.managers.context import ContextManager
 from turboprint_logger.managers.filters import FiltersManager
 from turboprint_logger.managers.flags import FlagsManager
@@ -31,7 +31,7 @@ class LoggerManagersState:
     status: StatusManager = field(default_factory=StatusManager)
 
 
-class LoggerManagerAccessorsMixin(_LoggerState):
+class LoggerManagerAccessorsMixin(LoggerState):
     __slots__ = ()
 
     @property

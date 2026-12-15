@@ -29,7 +29,7 @@ class BufferedStreamHandler(Handler):
         "stream",
     )
 
-    def __init__(  # noqa: PLR0913, PLR0917
+    def __init__(  # ruff: ignore[too-many-parameters, too-many-positional-parameters]
         self,
         stream: TextIO = default_output,
         buffer_size: int = 1_000,
@@ -102,15 +102,15 @@ class BufferedStreamHandler(Handler):
                 self.buffer.clear()
 
     def close(self) -> None:
-        try:
-            with self._lock:
-                self._closed = True
+        with self._lock:
+            self._closed = True
+            try:
                 if self._timer is not None:
                     self._timer.cancel()
                     if self._timer.is_alive():
                         self._timer.join(timeout=1.0)
-                    self._timer = None
-                self.flush()
-        except Exception as exc:
-            msg = f"failed to close stream: {exc}"
-            raise CloseException(msg) from exc
+            except Exception as exc:
+                msg = f"failed to close stream: {exc}"
+                raise CloseException(msg) from exc
+            self._timer = None
+            self.flush()

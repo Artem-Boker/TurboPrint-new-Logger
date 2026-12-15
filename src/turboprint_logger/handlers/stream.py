@@ -37,9 +37,9 @@ class StreamHandler(Handler):
             formatter = self.formatter or record.logger.formatter.get()
             try:
                 self.stream.write(formatter.format(record) + "\n")
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
-                    f"{exc.__class__.__name__}[{self.__class__.__name__}]: Failed to write to stream: {exc}"  # noqa: E501
+                    f"{exc.__class__.__name__}[{self.__class__.__name__}]: Failed to write to stream: {exc}"  # ruff: ignore[line-too-long]
                 )
 
     def close(self) -> None:

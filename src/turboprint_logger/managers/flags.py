@@ -33,15 +33,12 @@ class FlagsManager(TemporaryMixin[dict[str, bool]]):
     def update(self, **flags: bool) -> None:
         with self._lock:
             current = self._var.get()
-            self._var.set(
-                {
-                    **current,
-                    **{
-                        normalize_flag_key(key): bool(value)
-                        for key, value in flags.items()
-                    },
-                }
-            )
+            self._var.set({
+                **current,
+                **{
+                    normalize_flag_key(key): bool(value) for key, value in flags.items()
+                },
+            })
 
     def values(self) -> list[bool]:
         return list(self._var.get().values())
@@ -52,7 +49,7 @@ class FlagsManager(TemporaryMixin[dict[str, bool]]):
     def items(self) -> list[tuple[str, bool]]:
         return list(self._var.get().items())
 
-    def is_enabled(self, name: str, default: bool | None = None) -> bool:  # noqa: FBT001
+    def is_enabled(self, name: str, default: bool | None = None) -> bool:  # ruff: ignore[boolean-annotated-positional-parameter]
         current = self._var.get()
         if name in current:
             return current[name]
@@ -90,7 +87,7 @@ class FlagsManager(TemporaryMixin[dict[str, bool]]):
             self._var.set({**current, key: value})
 
     @contextmanager
-    def temporary(self, *, replace: bool = False, **items: bool):  # noqa: ANN201
+    def temporary(self, *, replace: bool = False, **items: bool):  # ruff: ignore[missing-return-annotation-for-public-function]
         with self._lock:
             if replace:
                 new = {

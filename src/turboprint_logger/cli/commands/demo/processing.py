@@ -25,16 +25,16 @@ from turboprint_logger.core.levels import Level
 __all__ = ("app",)
 
 app = Typer(help="порядок обработки записей")
-_ERROR_REGEX = rf"{Fore.RED.replace('[', r'\[')}Error (applying|starting|ending) (filter|handler|processor) ([a-zA-Z]+): (?:.+){Fore.RESET.replace('[', r'\[')}"  # noqa: E501
+_ERROR_REGEX = rf"{Fore.RED.replace('[', r'\[')}Error (applying|starting|ending) (filter|handler|processor) ([a-zA-Z]+): (?:.+){Fore.RESET.replace('[', r'\[')}"  # ruff: ignore[line-too-long]
 
 
 def _generate_callback(
     message: str,
-    update_record: bool,  # noqa: FBT001
+    update_record: bool,  # ruff: ignore[boolean-annotated-positional-parameter]
     return_type: Literal["record", "bool", "null"],
-    console_print: bool,  # noqa: FBT001
+    console_print: bool,  # ruff: ignore[boolean-annotated-positional-parameter]
 ) -> Callable[[Record], Any]:
-    def callback(record: Record) -> Any:  # noqa: ANN401
+    def callback(record: Record) -> Any:  # ruff: ignore[any-type]
         if console_print:
             console.print(message)
         if update_record:
@@ -48,8 +48,8 @@ def _generate_callback(
 
 
 def _setting_logger(
-    update_record: bool,  # noqa: FBT001
-    console_print: bool,  # noqa: FBT001
+    update_record: bool,  # ruff: ignore[boolean-annotated-positional-parameter]
+    console_print: bool,  # ruff: ignore[boolean-annotated-positional-parameter]
     matches: Iterable[str] | None,
 ) -> Logger:
     true_emoji = emojize(":check_mark:", variant="text_type", language="alias")
@@ -189,7 +189,7 @@ def processing(*, update_record: Annotated[bool, Option(help="")] = False) -> No
 
     default_stderr = sys.stderr
     sys.stderr = io
-    _setting_logger(update_record, False, None).info("test")  # noqa: FBT003
+    _setting_logger(update_record, False, None).info("test")  # ruff: ignore[boolean-positional-value-in-call]
     sys.stderr = default_stderr
 
     io.flush()
@@ -199,7 +199,7 @@ def processing(*, update_record: Annotated[bool, Option(help="")] = False) -> No
     matches = []
     for line in lines:
         if match := re.fullmatch(_ERROR_REGEX, line):
-            matches.append((match[1], match[2]))  # noqa: PERF401
+            matches.append((match[1], match[2]))  # ruff: ignore[manual-list-comprehension]
 
     matched_only = []
     for match in matches:
@@ -208,5 +208,5 @@ def processing(*, update_record: Annotated[bool, Option(help="")] = False) -> No
 
     default_stderr = sys.stderr
     sys.stderr = io
-    _setting_logger(update_record, True, matched_only).info("test")  # noqa: FBT003
+    _setting_logger(update_record, True, matched_only).info("test")  # ruff: ignore[boolean-positional-value-in-call]
     sys.stderr = default_stderr

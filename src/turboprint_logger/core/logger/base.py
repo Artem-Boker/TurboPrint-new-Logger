@@ -8,7 +8,6 @@ from turboprint_logger.core.container import (
     Container,
     get_default_container,
 )
-from turboprint_logger.core.logger._typing import _LoggerBaseState, _LoggerState
 from turboprint_logger.core.logger.introspection import apply_config
 from turboprint_logger.core.logger.levels import LoggerLevelMixin
 from turboprint_logger.core.logger.lifecycle import LoggerLifecycleMixin
@@ -17,13 +16,14 @@ from turboprint_logger.core.logger.managers import (
     LoggerManagersState,
 )
 from turboprint_logger.core.logger.processing import LoggerProcessing
+from turboprint_logger.core.logger.types import LoggerBaseState, LoggerState
 from turboprint_logger.exceptions.core.logger.base import LoggerInstantiationError
 from turboprint_logger.utils.normalizers import normalize_logger_name
 
 __all__ = ("Logger",)
 
 
-class LoggerAccessorsMixin(_LoggerState):
+class LoggerAccessorsMixin(LoggerState):
     __slots__ = ()
 
     @property
@@ -68,11 +68,11 @@ class Logger(
     )
     _ids = count()
 
-    def __init___(self) -> None:
+    def __init__(self) -> None:
         self._container: Container
         self._lock: RLock
         self._logger: Logger
-        self._logger_state: _LoggerBaseState
+        self._logger_state: LoggerBaseState
         self._managers_state: LoggerManagersState
         self._processing: LoggerProcessing
         msg = "Logger is a singleton class, use Logger.get_logger() instead"
@@ -103,7 +103,7 @@ class Logger(
             parent = self.get_logger(parent_name, config, container)
 
         self._logger = self
-        self._logger_state = _LoggerBaseState(
+        self._logger_state = LoggerBaseState(
             name=name,
             logger_id=next(self._ids),
             container=self._container,

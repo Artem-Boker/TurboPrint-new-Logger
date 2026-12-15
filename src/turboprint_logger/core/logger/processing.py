@@ -31,7 +31,7 @@ class LoggerProcessing:
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(logger={self._logger!r})"
 
-    def build_record(  # noqa: PLR0913, PLR0917
+    def build_record(  # ruff: ignore[too-many-parameters, too-many-positional-parameters]
         self,
         level: LevelType,
         message: str,
@@ -66,7 +66,7 @@ class LoggerProcessing:
             if hasattr(value, "__log__"):
                 try:
                     extracted = value.__log__()
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                     write_error(
                         f"Error calling "
                         f"{value.__class__.__name__}.__log__ on {key!r}: {exc}"
@@ -96,7 +96,7 @@ class LoggerProcessing:
         record, applied_processors = self._apply_processors(record, processors)
         record.lock()
 
-        try:
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
             # 2. global filters
             if (
                 global_manager.status.global_filters
@@ -118,17 +118,18 @@ class LoggerProcessing:
             # 5. local handlers
             if global_manager.status.handlers and self._logger.status.handlers:
                 self._apply_handlers(record, self._logger.handlers.get())
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
             write_error(f"Error processing record: {exc}")
         finally:
             # 6. end processors
             for processor in reversed(applied_processors):
                 try:
                     processor.end(record)
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                     write_error(
                         f"Error ending processor {processor.__class__.__name__}: {exc}"
                     )
+
         return record
 
     def _get_logger_chain(self) -> list[Logger]:
@@ -140,14 +141,15 @@ class LoggerProcessing:
         logger_chain.append(logger)
         return logger_chain
 
+    @staticmethod
     def _apply_processors(
-        self, record: Record, processors: Iterable[Processor]
+        record: Record, processors: Iterable[Processor]
     ) -> tuple[Record, list[Processor]]:
         applied_processors: list[Processor] = []
         for processor in processors:
             try:
                 result = processor.start(record)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
                     f"Error starting processor {processor.__class__.__name__}: {exc}"
                 )
@@ -157,20 +159,22 @@ class LoggerProcessing:
             applied_processors.append(processor)
         return record, applied_processors
 
-    def _apply_filters(self, record: Record, filters: Iterable[Filter]) -> bool:
-        for filter in filters:  # noqa: A001
+    @staticmethod
+    def _apply_filters(record: Record, filters: Iterable[Filter]) -> bool:
+        for filter in filters:  # ruff: ignore[builtin-variable-shadowing]
             try:
                 if not filter.filter(record):
                     return False
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(f"Error applying filter {filter.__class__.__name__}: {exc}")
         return True
 
-    def _apply_handlers(self, record: Record, handlers: Iterable[Handler]) -> None:
+    @staticmethod
+    def _apply_handlers(record: Record, handlers: Iterable[Handler]) -> None:
         for handler in handlers:
             try:
                 handler.handle(record)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
                     f"Error applying handler {handler.__class__.__name__}: {exc}"
                 )

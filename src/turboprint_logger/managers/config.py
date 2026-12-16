@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable
 from json import loads as json_loads
+from os import environ as env
 from pathlib import Path
+from re import Match as re_Match
+from re import compile as re_compile
 from threading import Event, RLock, Thread
 from time import sleep
 from typing import TYPE_CHECKING, Any, Protocol, cast
@@ -33,6 +37,8 @@ __all__ = ("ConfigManager",)
 
 _ROOT_LOGGER_NAME = "root"
 _MAX_CONFIG_BYTES = 10 * 1024 * 1024
+_ENV_PATTERN = re_compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::([^}]*))?\}")
+_EXACT_ENV_PATTERN = re_compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)(?::([^}]*))?\}$")
 
 
 class ParserFunc(Protocol):
@@ -120,7 +126,7 @@ class ConfigManager:
         if not isinstance(data, dict):
             msg = "Config root must be an object/dict"
             raise ConfigSpecError(msg)
-        return data
+        return self._interpolate_value(data)
 
     def load_file(
         self, file_path: str | Path, *, merge: bool = False
@@ -463,3 +469,57 @@ class ConfigManager:
         except Exception as exc:
             msg = f"Unable to build handler '{name}': {exc}"
             raise ConfigSpecError(msg) from exc
+
+    @staticmethod
+    def _coerce_env_value(raw: str) -> Any:  # ruff: ignore[any-type]
+        lowered = raw.strip().lower()
+        if lowered in {"true", "false"}:
+            return lowered == "true"
+        with contextlib.suppress(ValueError):
+            return int(raw)
+        with contextlib.suppress(ValueError):
+            return float(raw)
+        return raw
+
+    @classmethod
+    def _resolve_token(cls, var_name: str, default: str | None) -> str:
+        env_val = env.get(var_name)
+        if env_val is not None:
+            return env_val
+        if default is not None:
+            return default
+        msg = (
+            f"Environment variable '{var_name}' is not set and no default was provided"
+        )
+        raise ConfigSpecError(msg)
+
+    @classmethod
+    def _interpolate_str(cls, value: str) -> Any:  # ruff: ignore[any-type]
+        if "$" not in value:
+            return value
+
+        exact = _EXACT_ENV_PATTERN.match(value)
+        if exact:
+            var_name, default = exact.group(1), exact.group(2)
+            resolved = cls._resolve_token(var_name, default)
+            return (
+                cls._coerce_env_value(resolved)
+                if isinstance(resolved, str)
+                else resolved
+            )
+
+        def _replace(match: re_Match[str]) -> str:
+            var_name, default = match.group(1), match.group(2)
+            return str(cls._resolve_token(var_name, default))
+
+        return _ENV_PATTERN.sub(_replace, value)
+
+    @classmethod
+    def _interpolate_value(cls, node: Any) -> Any:  # ruff: ignore[any-type]
+        if isinstance(node, str):
+            return cls._interpolate_str(node)
+        if isinstance(node, list):
+            return [cls._interpolate_value(item) for item in node]
+        if isinstance(node, dict):
+            return {k: cls._interpolate_value(v) for k, v in node.items()}
+        return node

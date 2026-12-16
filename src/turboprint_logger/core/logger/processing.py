@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import asdict, is_dataclass
 from itertools import count
 from types import FrameType
 from typing import TYPE_CHECKING, Any
@@ -80,6 +81,8 @@ class LoggerProcessing:
                         f"{value.__class__.__name__}.__log__ must return dict, got "
                         f"{type(extracted).__name__} for key {key!r}"
                     )
+            elif is_dataclass(value):
+                merged[key] = value if isinstance(value, type) else asdict(value)
             else:
                 merged[key] = value
         return merged

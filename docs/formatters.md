@@ -1,6 +1,8 @@
 # Форматтеры
 
-Форматтер превращает `Record` в строку.
+Форматтер превращает `Record` в строку. Задаётся обработчику
+(`formatter=...`) или логгеру (`log.formatter.set(...)`) — тогда им пользуются
+обработчики без своего.
 
 ```python
 from turboprint_logger.formatters import SimpleFormatter
@@ -18,34 +20,34 @@ log.handlers.add(
 )
 ```
 
-Форматтер логгера (`log.formatter.set(...)`) используется только обработчиками без
-своего `formatter`.
-
-| Класс               | Назначение                                        |
+| Класс               | Что выводит                                       |
 | ------------------- | ------------------------------------------------- |
 | `SimpleFormatter`   | шаблон `string.Template`                          |
-| `JSONFormatter`     | JSON                                              |
-| `YAMLFormatter`     | YAML, нужен `PyYAML`                              |
-| `HTMLFormatter`     | `"table"` или `"pre"`                             |
+| `JSONFormatter`     | JSON-объект                                       |
+| `YAMLFormatter`     | YAML (нужен `PyYAML`)                             |
+| `HTMLFormatter`     | HTML: `"table"` или `"pre"`                       |
 | `PlainFormatter`    | только сообщение                                  |
-| `RegexFormatter`    | `pattern`, `replacement`, `flags` над сообщением  |
-| `CallbackFormatter` | функция `Record -> str`, необязательный `on_error` |
+| `RegexFormatter`    | сообщение после `pattern.sub(replacement)`        |
+| `CallbackFormatter` | результат функции `Record -> str`                 |
 
-## Переменные SimpleFormatter
+## SimpleFormatter
 
-`message`, `level`, `level_name`, `level_value`, `level_emoji`, `logger`,
-`logger_name`, `date`, `time`, `datetime`, `sequence_id`, `logger_id`, `context`,
-`tags`, `flags`, `file`, `function`, `line`. Дата и время — в UTC. Неизвестные
-переменные остаются в тексте как есть.
+Параметры: `template`, `date_format`, `time_format`, `colored=False`. Шаблон по
+умолчанию:
+
+```text
+[${date} ${time}] ${logger_name} | ${level_name}: ${message}
+```
+
+Переменные: `message`, `level`, `level_name`, `level_value`, `level_emoji`,
+`logger`, `logger_name`, `date`, `time`, `datetime`, `sequence_id`, `logger_id`,
+`context`, `tags`, `flags`, `file`, `function`, `line`. Дата и время — в UTC.
+Неизвестная переменная остаётся в тексте как есть.
 
 ## JSON, YAML, HTML
 
-Общие параметры: `include`, `exclude`, `rename`, `sort_keys`. Имена полей — это поля
-`Record`:
-
-`message`, `level`, `logger`, `sequence_id`, `logger_id`, `file`, `function`, `line`,
-`frame`, `date_time`, `context`, `tags`, `flags`, `host_name`, `process_id`,
-`thread_id`, `exception_info`.
+Параметры: `include`, `exclude`, `rename`, `sort_keys`. Имена полей — поля
+[`Record`](record.md).
 
 ```python
 from turboprint_logger.formatters import JSONFormatter
@@ -54,9 +56,36 @@ JSONFormatter(include=["message", "level", "date_time"], rename={"message": "msg
 JSONFormatter(exclude=["frame"])
 ```
 
-Ограничения: `context` и `flags` сериализуются строкой (`"{'k': 1}"`), а не объектом;
-`level` — строка вида `"ℹ️INFO[50]"`. В режиме `HTMLFormatter("pre")` параметры
-выбора полей игнорируются.
+Особенности вывода:
+
+- `context` и `flags` сериализуются **строкой** (`"{'k': 1}"`), а не объектом;
+- `level` — строка вида `"ℹ️INFO[50]"`, `logger` — имя;
+- `HTMLFormatter("pre")` игнорирует параметры выбора полей.
+
+Значения HTML экранируются, имена полей из `rename` — нет.
+
+## RegexFormatter
+
+```python
+from turboprint_logger.formatters import RegexFormatter
+
+RegexFormatter(r"\d{16}", "[карта]")
+```
+
+Третий параметр — `flags` модуля `re`.
+
+## CallbackFormatter
+
+```python
+from turboprint_logger.formatters import CallbackFormatter
+
+CallbackFormatter(
+    lambda r: f"{r.level.name}: {r.message}",
+    on_error=lambda r, exc: f"ошибка форматирования: {exc}",
+)
+```
+
+Без `on_error` при исключении выводится строка `<formatter_error: ...>`.
 
 ## Вывод traceback
 
@@ -75,4 +104,29 @@ def with_traceback(record):
 
 log.handlers.clear()
 log.handlers.add(StreamHandler(formatter=CallbackFormatter(with_traceback)))
+```
+
+## JSON с настоящими объектами
+
+```python
+import json
+
+from turboprint_logger.formatters import CallbackFormatter
+
+
+def as_json(record):
+    return json.dumps(
+        {
+            "message": record.message,
+            "level": record.level.name,
+            "context": dict(record.context),
+            "flags": dict(record.flags),
+        },
+        ensure_ascii=False,
+        default=str,
+    )
+
+
+log.handlers.clear()
+log.handlers.add(StreamHandler(formatter=CallbackFormatter(as_json)))
 ```

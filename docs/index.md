@@ -1,28 +1,55 @@
-# TurboPrint-logger
+# Документация TurboPrint-logger
 
-Документация версии 0.4.1. Примеры предполагают, что `log = get_logger("app")`.
+Описывает код версии 0.4.1. Если не сказано иное, в примерах есть
+`log = get_logger("app")`.
 
 ```{toctree}
 :maxdepth: 2
-:caption: Содержание
+:caption: Начало
 
 installation
 quickstart
-levels
+migration
+```
+
+```{toctree}
+:maxdepth: 2
+:caption: Основы
+
 loggers
+levels
+context
 containers
+record
+```
+
+```{toctree}
+:maxdepth: 2
+:caption: Компоненты
+
 handlers
 formatters
 filters
 processors
-context
 decorators
+```
+
+```{toctree}
+:maxdepth: 2
+:caption: Настройка и расширение
+
 configuration
 integrations
-cli
 templates/index
-development
-migration
+cli
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Справка
+
+exceptions
 known-issues
+development
 changelog
 ```

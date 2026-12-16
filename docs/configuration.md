@@ -1,6 +1,6 @@
 # Конфигурация из файла
 
-JSON поддерживается сразу, для YAML установите `PyYAML`.
+JSON поддерживается сразу, для YAML нужен `PyYAML`.
 
 ```yaml
 # logging.yaml
@@ -28,36 +28,61 @@ loggers:
 ```
 
 ```python
+from pathlib import Path
+
 from turboprint_logger import ConfigManager
 
-manager = ConfigManager()                    # или ConfigManager(container)
-manager.load_file("logging.yaml")
-manager.enable_auto_reload("logging.yaml", interval=1.0)
+Path("logging.json").write_text(
+    '{"loggers": {"app": {"level": "DEBUG", "handlers": ["StreamHandler"]}}}',
+    encoding="utf-8",
+)
+
+manager = ConfigManager()                 # или ConfigManager(container)
+manager.load_file("logging.json")
+manager.enable_auto_reload("logging.json", interval=1.0)
 manager.disable_auto_reload()
 ```
 
-## Ключи логгера
+## Структура
 
-| Ключ                                | Тип                                 |
-| ----------------------------------- | ----------------------------------- |
-| `level`                             | имя уровня                          |
-| `formatter`                         | имя или `{name, kwargs}`            |
-| `handlers`, `filters`, `processors` | список имён или `{name, kwargs}`    |
-| `context`, `flags`                  | словарь                             |
-| `tags`                              | список                              |
-| `propagate`, `status`               | `bool`                              |
+Корень — объект с ключом `loggers`; прочие ключи игнорируются. Имя `root` настраивает
+корневой логгер.
 
-`status` — одно булево значение (статус `logger`); словарь будет прочитан как `true`.
+| Ключ логгера                        | Тип                                |
+| ----------------------------------- | ---------------------------------- |
+| `level`                             | имя уровня                         |
+| `formatter`                         | имя или `{name, kwargs}`           |
+| `handlers`, `filters`, `processors` | список имён или `{name, kwargs}`   |
+| `context`, `flags`                  | объект                             |
+| `tags`                              | список                             |
+| `propagate`, `status`               | `bool`                             |
 
-## Поведение
+`status` — одно булево значение (выключатель логгера). Имя компонента — имя класса.
+`kwargs` передаются в конструктор. У обработчика `level`, `formatter` и `filters`
+преобразуются из строк.
 
+Из файла можно создать только то, чьи аргументы выражаются данными:
+`CallbackHandler`, `RoutedHandler` и другой `stream` так не задать. `LevelFilter`
+из файла сейчас [не настраивается](known-issues.md).
+
+## Применение
+
+- `load_file(path)` читает и применяет; `parse_file` только читает; `apply(dict)`
+  применяет готовый словарь.
 - По умолчанию указанные коллекции заменяются; `merge=True` дополняет их.
-- Изменяются только перечисленные ключи.
+- Меняются только перечисленные ключи.
 - Заменённые обработчики **не закрываются** (в отличие от `Logger.configure`).
-- Автоперезагрузка применяет файл с `merge=False`; ошибка выводится в `stderr`.
-- Размер файла — до 10 МБ.
+- Размер файла — до 10 МБ, кодировка UTF-8.
+- Применение не атомарно: при ошибке часть настроек уже может быть изменена.
 
-Свои компоненты и форматы регистрируются так:
+## Автоперезагрузка
+
+Фоновый поток проверяет время изменения и размер файла каждые `interval` секунд и
+применяет его с `merge=False`. Ошибка выводится в `stderr`, попытка повторяется.
+`load_initial=False` пропускает первую загрузку. Состояние —
+`is_auto_reload_enabled()`.
+
+## Расширение
 
 ```python
 import tomllib
@@ -65,10 +90,6 @@ import tomllib
 manager.register_parser("toml", tomllib.loads)
 ```
 
-Классы — через [плагины](integrations.md#плагины).
-
-## Config в коде
-
-Поля: `level`, `formatter`, `processors`, `handlers`, `filters`, `propagate`,
-`status`, `context`, `tags`, `flags`. Пустые списки при создании логгера считаются
-незаданными.
+`register_factory(kind, factory)` заменяет способ создания компонентов вида
+`formatter`, `filter`, `handler` или `processor`. Свои классы регистрируются через
+[плагины](integrations.md#плагины).

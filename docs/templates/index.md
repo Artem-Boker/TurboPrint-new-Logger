@@ -1,13 +1,23 @@
-# Шаблоны
+# Шаблоны расширений
 
-- [Handler](interfaces/handlers.md)
-- [Filter](interfaces/filters.md)
-- [Formatter](interfaces/formatters.md)
-- [Processor](interfaces/processors.md)
+Готовые заготовки своих компонентов:
 
-Менеджеры (внутреннее API):
+```{toctree}
+:maxdepth: 1
 
-- [интерфейс](managers/interface.md)
-- [коллекции](managers/collections.md)
-- [значения и словари](managers/only.md)
-- [статусы](managers/status.md)
+interfaces/handlers
+interfaces/filters
+interfaces/formatters
+interfaces/processors
+```
+
+Менеджеры — внутреннее API, оно может меняться:
+
+```{toctree}
+:maxdepth: 1
+
+managers/interface
+managers/collections
+managers/only
+managers/status
+```

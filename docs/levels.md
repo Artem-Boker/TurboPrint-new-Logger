@@ -1,50 +1,59 @@
 # Уровни
 
-| Уровень     | Значение | Уровень   | Значение |
-| ----------- | -------: | --------- | -------: |
-| NOTSET      |        0 | WARNING   |      100 |
-| TRACE       |       10 | SECURITY  |      110 |
-| VERBOSE     |       20 | ERROR     |      120 |
-| DEBUG       |       30 | AUDIT     |      130 |
-| LOG         |       40 | CRITICAL  |      140 |
-| INFO        |       50 | ALERT     |      150 |
-| NOTICE      |       60 | FATAL     |      160 |
-| SUCCESS     |       70 | EMERGENCY |      170 |
-| PERFORMANCE |       80 |           |          |
-| EVENT       |       90 |           |          |
+| Значение | Уровень     | Значение | Уровень   |
+| -------: | ----------- | -------: | --------- |
+|        0 | NOTSET      |      100 | FAIL      |
+|       10 | TRACE       |      110 | WARNING   |
+|       20 | VERBOSE     |      120 | SECURITY  |
+|       30 | DEBUG       |      130 | ERROR     |
+|       40 | LOG         |      140 | AUDIT     |
+|       50 | INFO        |      150 | CRITICAL  |
+|       60 | NOTICE      |      160 | ALERT     |
+|       70 | SUCCESS     |      170 | FATAL     |
+|       80 | PERFORMANCE |      180 | EMERGENCY |
+|       90 | EVENT       |          |           |
 
-Прямые методы есть у `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`; остальные
-вызываются через `log.log(Level.X, "...")`. Метод `log` принимает только объект
-уровня, строка `"INFO"` вызовет `AttributeError`.
-
-## Порог
+Отдельные методы есть у `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`. Остальные
+уровни вызываются через `log.log`:
 
 ```python
 from turboprint_logger import Level
 
-log.level.set(Level.DEBUG)
-log.level.get()
-log.level.passed_level(Level.INFO)        # True
-
-with log.level.temporary(Level.TRACE):
-    log.log(Level.TRACE, "детали")
+log.log(Level.SECURITY, "Неудачный вход")
 ```
 
-`temporary` меняет уровень для всех потоков и держит блокировку до выхода из блока:
-другие потоки, пишущие в этот логгер, будут ждать.
+`log.log` принимает только объект уровня: строка `"INFO"` вызовет `AttributeError`.
+
+## Порог
+
+```python
+log.level.set(Level.DEBUG)
+log.level.get()
+log.level.passed_level(Level.INFO)     # True
+
+with log.level.temporary(Level.TRACE):
+    log.log(Level.TRACE, "подробности")
+```
+
+`temporary` действует на все потоки: пока блок не завершён, другие потоки, пишущие
+в этот логгер, ждут.
 
 ## Свои уровни
 
 ```python
-payment = Level.register("PAYMENT", 125, emoji_alias="money_bag")
+from colorama import Fore
+
+payment = Level.register("PAYMENT", 125, color=Fore.GREEN, emoji_alias="money_bag")
 log.log(payment, "Платёж принят")
 
-Level.get_by_name("payment")
+Level.get_by_name("payment")     # LevelType или None
 Level.get_by_value(125)
 Level.standard_levels()
 Level.custom_levels()
-Level.unregister("PAYMENT")   # True
+Level.unregister("PAYMENT")      # True; стандартные уровни удалить нельзя
 ```
 
-Имя и значение должны быть уникальными, значение — неотрицательным. Цвет задаётся
-аргументом `color` (ANSI-код, например `colorama.Fore.GREEN`).
+Имя и значение должны быть уникальными, значение — неотрицательным. Имя приводится
+к верхнему регистру.
+
+У `LevelType` есть свойства `name`, `value`, `color`, `emoji`.

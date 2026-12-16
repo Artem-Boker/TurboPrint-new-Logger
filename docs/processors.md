@@ -1,6 +1,7 @@
 # Процессоры
 
-`start(record)` вызывается до фильтров, `end(record)` — после обработчиков.
+Процессор изменяет запись: `start(record)` вызывается до фильтров, `end(record)` —
+после обработчиков.
 
 ```python
 from turboprint_logger.processors import MessageContextProcessor, SecurityProcessor
@@ -10,27 +11,37 @@ log.info("Сервис ${env}", context={"password": "secret"})
 # message: "Сервис prod", context: {"password": "******"}
 ```
 
-| Процессор                 | Назначение                                              |
-| ------------------------- | ------------------------------------------------------- |
-| `SecurityProcessor`       | маскирует значения по именам ключей                     |
-| `MessageContextProcessor` | подставляет `${ключ}` в сообщение                       |
-| `FieldsProcessor`         | `rename`, `remove`, `add`, `key_ignore_case`            |
-| `CallbackProcessor`       | `on_start`, `on_end`                                    |
-| `TimestampProcessor`      | **не работает**, см. [проблемы](known-issues.md)        |
+| Процессор                 | Параметры                                  |
+| ------------------------- | ------------------------------------------ |
+| `SecurityProcessor`       | `sensitive_patterns`, `mask_char="*"`      |
+| `MessageContextProcessor` | `**context` — подстановки `${ключ}`        |
+| `FieldsProcessor`         | `rename`, `remove`, `add`, `key_ignore_case` |
+| `TimestampProcessor`      | `field="timestamp"`, `format`              |
+| `CallbackProcessor`       | `on_start`, `on_end`                       |
+
+Порядок важен: ставьте `SecurityProcessor` **до** `MessageContextProcessor`, иначе
+секрет из контекста попадёт в сообщение.
 
 ## SecurityProcessor
 
-Маскирует **только `context`** (включая вложенные словари и списки). Текст сообщения
-не изменяется: `log.info(f"password={pw}")` утечёт в лог.
+Маскирует значения по именам ключей `context`, включая вложенные словари и списки.
 
-Шаблоны по умолчанию: `api_key$`, `api_secret$`, `access_token$`, `refresh_token$`,
-`client_secret$`, `client_id$`, `password$`, `secret$`, `token$`.
-`sensitive_patterns` **заменяет** этот список; шаблоны приводятся к нижнему регистру.
-Длина маски равна длине значения.
+> Текст сообщения **не маскируется**: `log.info(f"password={pw}")` запишет пароль.
+
+Шаблоны по умолчанию: `api_key$`, `api_secret$`, `access_token$`,
+`refresh_token$`, `client_secret$`, `client_id$`, `password$`, `secret$`, `token$`.
+`sensitive_patterns` **заменяет** этот список. Регистр не учитывается. Длина маски
+равна длине значения.
+
+## MessageContextProcessor
+
+Берёт значения из контекста записи и из своих аргументов; аргументы имеют
+приоритет. Неизвестные `${...}` остаются как есть.
 
 ## FieldsProcessor
 
-Работает с ключами `context`, а не с полями `Record`.
+Работает с ключами `context`, а не с полями `Record`. Порядок: переименование,
+удаление, добавление. `key_ignore_case=True` переводит все ключи в нижний регистр.
 
 ```python
 from turboprint_logger.processors import FieldsProcessor
@@ -40,9 +51,22 @@ log.processors.add(
 )
 ```
 
-## Особенности
+## TimestampProcessor
 
-- Возврат `None` из `start` **не отбрасывает** запись; для этого нужен фильтр.
-- Исключение в `start` выводится в `stderr`, обработка продолжается.
-- Изменять можно только `message`, `level`, `context`, `tags`, `flags`,
-  `exception_info`.
+Добавляет время записи в `context`. `format`: `"iso"`, `"epoch"` или функция
+`datetime -> значение`.
+
+```python
+from turboprint_logger.processors import TimestampProcessor
+
+log.processors.add(TimestampProcessor("ts", format="epoch"))
+```
+
+## Правила
+
+- Возврат `None` из `start` **не отбрасывает** запись — для этого нужен фильтр.
+- Исключение в `start` или `end` выводится в `stderr`, обработка продолжается.
+- `end` не вызывается для записи, отброшенной фильтром.
+- Изменять можно только поля из [таблицы Record](record.md).
+
+Свой процессор — по [шаблону](templates/interfaces/processors.md).

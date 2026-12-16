@@ -13,4 +13,4 @@ with component.temporary(status=False):
     log.info("не выведется")
 ```
 
-Выключенный `filters` или `global_filters` отбрасывает все записи.
+Что означает выключение каждого компонента, см. [логгеры](../../loggers.md#статус).

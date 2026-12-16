@@ -1,8 +1,8 @@
 # Шаблон: Formatter
 
 ```python
-from turboprint_logger.interfaces import Formatter
 from turboprint_logger.handlers import StreamHandler
+from turboprint_logger.interfaces import Formatter
 
 
 class PrefixFormatter(Formatter):
@@ -16,5 +16,6 @@ class PrefixFormatter(Formatter):
 log.handlers.add(StreamHandler(formatter=PrefixFormatter("[my]")))
 ```
 
-Имя уровня — `record.level.name`, имя логгера — `record.logger.name`. Не храните
-изменяемое состояние между вызовами.
+Имя уровня — `record.level.name`, имя логгера — `record.logger.name`. Один
+форматтер может вызываться из разных потоков, не храните в нём изменяемое
+состояние.

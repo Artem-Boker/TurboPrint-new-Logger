@@ -37,7 +37,7 @@ def levels(
         border_style=None,
     )
 
-    for group in batched(Level.standard_levels(), columns, strict=False):
+    for group in batched(Level.standard_levels(), columns):
         row: list[str | Text] = []
         for level in group:
             if row:

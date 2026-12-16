@@ -1,5 +1,5 @@
 [build-system]
-requires = ["uv-build>=0.13.10"]
+requires = ["uv-build>=0.13.16"]
 build-backend = "uv_build"
 
 [project.urls]
@@ -18,7 +18,7 @@ description = "This is your favorite logger"
 authors = [{ name = "Artem-Boker" }]
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 dependencies = [
     "colorama>=0.4.6",
     "emoji>=2.16.0",
@@ -33,13 +33,13 @@ cli = [
 ]
 
 [dependency-groups]
-builds = ["uv-build>=0.13.15"]
+builds = ["uv-build>=0.13.16"]
 dev = [
     "nox>=2026.10.20",
     "nox-uv>=0.8.2",
     "pytest>=9.2.0",
 ]
-docs = ["sphinx>=9.2.0"]
+docs = ["sphinx==9.1.1"]
 formats = ["ruff>=0.17.7"]
 lints = ["ruff>=0.17.7", "ty>=1.4.0"]
 security = ["bandit>=1.9.4", "detect-secrets>=1.5.0", "pip-audit>=2.10.1"]

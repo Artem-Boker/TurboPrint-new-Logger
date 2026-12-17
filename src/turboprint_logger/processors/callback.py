@@ -13,13 +13,13 @@ class CallbackProcessor(Processor):
 
     def __init__(
         self,
-        on_start: Callable[[Record], Record | None] | None = None,
+        on_start: Callable[[Record], Record] | None = None,
         on_end: Callable[[Record], None] | None = None,
     ) -> None:
         self._on_start = on_start
         self._on_end = on_end
 
-    def start(self, record: Record) -> Record | None:
+    def start(self, record: Record) -> Record:
         return self._on_start(record) if self._on_start else record
 
     def end(self, record: Record) -> None:

@@ -147,16 +147,13 @@ class LoggerProcessing:
         applied_processors: list[Processor] = []
         for processor in processors:
             try:
-                result = processor.start(record)
+                record = processor.start(record)
             except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
                     "processing.processor_start_failed",
                     class_name=processor.__class__.__name__,
                     exc=exc,
                 )
-                result = None
-            if result:
-                record = result
             applied_processors.append(processor)
         return record, applied_processors
 

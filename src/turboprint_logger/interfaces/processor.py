@@ -10,7 +10,7 @@ __all__ = ("Processor",)
 class Processor(ABC):  # ruff: ignore[abstract-base-class-without-abstract-method]
     __slots__ = ()
 
-    def start(self, record: Record) -> Record | None:  # ruff: ignore[unused-self]
+    def start(self, record: Record) -> Record:  # ruff: ignore[unused-self]
         return record
 
     def end(self, record: Record) -> None:  # ruff: ignore[unused-method-parameter, unused-self]

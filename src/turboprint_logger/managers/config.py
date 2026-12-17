@@ -407,8 +407,8 @@ class ConfigManager:
             raise ConfigSpecError(msg)
 
         kwargs = dict(kwargs)
-        if "level" in kwargs:
-            kwargs["level"] = self._as_level(kwargs["level"])
+        if "min_level" in kwargs:
+            kwargs["min_level"] = self._as_level(kwargs["min_level"])
         if "max_level" in kwargs:
             kwargs["max_level"] = self._as_level(kwargs["max_level"])
         if "allowed_levels" in kwargs and isinstance(kwargs["allowed_levels"], list):

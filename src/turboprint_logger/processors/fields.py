@@ -47,7 +47,7 @@ class FieldsProcessor(Processor):
         else:
             self.add = None
 
-    def start(self, record: Record) -> Record | None:
+    def start(self, record: Record) -> Record:
         context = (
             {key.lower(): value for key, value in record.context.items()}
             if self._key_ignore_case

@@ -190,7 +190,7 @@ def processing(*, update_record: Annotated[bool, Option(help="")] = False) -> No
 
     default_stderr = sys.stderr
     sys.stderr = io
-    with LocaleManager.temporary("en_US"):
+    with LocaleManager.temporary("en"):
         _setting_logger(update_record, False, None).info("test")  # ruff: ignore[boolean-positional-value-in-call]
     sys.stderr = default_stderr
 

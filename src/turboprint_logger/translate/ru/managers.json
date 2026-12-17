@@ -1,0 +1,11 @@
+{
+  "status_keywords_only": "Status temporary() принимает только именованные аргументы.",
+  "unexpected_keywords": "Неожиданные именованные аргументы: ${names}",
+  "item_either": "Item temporary() принимает `item` либо позиционно, либо по имени.",
+  "item_exactly_one": "Item temporary() принимает ровно один позиционный элемент.",
+  "item_only": "Item temporary() принимает только `item`.",
+  "collection_positional_only": "Collection temporary() принимает только позиционные элементы.",
+  "context_keywords_only": "Context temporary() принимает только именованные элементы.",
+  "temporary_unsupported": "${class_name} не поддерживает временное переопределение.",
+  "item_not_found": "Элемент не найден: ${name}"
+}

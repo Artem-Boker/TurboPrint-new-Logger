@@ -17,6 +17,7 @@ from turboprint_logger.exceptions.handlers import (
 )
 from turboprint_logger.handlers.file import FileHandler
 from turboprint_logger.interfaces import Filter, Formatter
+from turboprint_logger.translate import t
 
 __all__ = ("TimedRotatingFileHandler",)
 
@@ -75,7 +76,7 @@ class TimedRotatingFileHandler(FileHandler):
         }
         key = self.when.strip().upper()
         if key not in multipliers:
-            msg = f"Invalid when value: {self.when}"
+            msg = t("handlers.invalid_when", when=self.when)
             raise InvalidWhenValueRotatingFileHandlerError(msg)
         return multipliers[key]
 

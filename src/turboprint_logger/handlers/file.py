@@ -15,6 +15,7 @@ from turboprint_logger.exceptions.handlers import (
     InvalidSeparatorError,
 )
 from turboprint_logger.interfaces import Filter, Formatter, Handler
+from turboprint_logger.translate import t
 from turboprint_logger.utils.std import write_error
 
 __all__ = ("FileHandler",)
@@ -49,16 +50,16 @@ class FileHandler(Handler):
     ) -> None:
         super().__init__(level, formatter, filters)
         if not isinstance(separator, str):
-            msg = "separator must be a string"
+            msg = t("handlers.separator_not_string")
             raise InvalidSeparatorError(msg)
         if not isinstance(flush_interval, int | float):
-            msg = "flush_interval must be a number"
+            msg = t("common.must_be_number", name="flush_interval")
             raise InvalidFlushIntervalError(msg)
         if flush_interval <= 0:
-            msg = "flush_interval must be greater than 0"
+            msg = t("common.must_be_positive", name="flush_interval")
             raise InvalidFlushIntervalError(msg)
         if not separator:
-            msg = "separator must be a non-empty string"
+            msg = t("handlers.separator_empty")
             raise InvalidSeparatorError(msg)
 
         if buffer_size is None:
@@ -103,7 +104,7 @@ class FileHandler(Handler):
                     self.mode, encoding=self.encoding, buffering=self.buffer_size
                 )
             except Exception as exc:
-                msg = f"Could not open file {self.file_path}: {exc}"
+                msg = t("handlers.file_open_failed", path=self.file_path, exc=exc)
                 raise FileOpenError(msg) from exc
 
     def flush(self) -> None:
@@ -137,7 +138,7 @@ class FileHandler(Handler):
                 if self._file and not self._file.closed:
                     self._file.close()
             except Exception as exc:
-                msg = f"Could not close file {self.file_path}: {exc}"
+                msg = t("handlers.file_close_failed", path=self.file_path, exc=exc)
                 raise CloseException(msg) from exc
             self._file = None
 
@@ -150,21 +151,30 @@ class FileHandler(Handler):
                 try:
                     self._file.write(formatter.format(record) + self.separator)
                 except Exception as exc:
-                    msg = f"Could not write to file {self.file_path}: {exc}"
+                    msg = t("handlers.file_write_failed", path=self.file_path, exc=exc)
                     raise FileWriteError(msg) from exc
             else:
-                msg = f"File {self.file_path} is closed"
+                msg = t("handlers.file_closed", path=self.file_path)
                 raise FileClosedError(msg)
 
     def emit(self, record: Record) -> None:
         try:
             self._write(record)
         except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
-            write_error(f"{exc.__class__.__name__}[{self.__class__.__name__}]: {exc}")
+            write_error(
+                "common.component_error",
+                exc_name=exc.__class__.__name__,
+                class_name=self.__class__.__name__,
+                exc=exc,
+            )
             try:
                 self.reopen()
                 self._write(record)
             except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
-                    f"{exc.__class__.__name__}[{self.__class__.__name__}]: Re-open to {self.file_path} failed: {exc}"  # ruff: ignore[line-too-long]
+                    "handlers.file_reopen_failed",
+                    exc_name=exc.__class__.__name__,
+                    class_name=self.__class__.__name__,
+                    path=self.file_path,
+                    exc=exc,
                 )

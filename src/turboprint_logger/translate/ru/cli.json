@@ -1,0 +1,4 @@
+{
+  "extra_not_installed": "Не установлены дополнительные библиотеки для CLI",
+  "package_not_installed": "Пакет ${package_name} не установлен"
+}

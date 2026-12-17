@@ -7,6 +7,7 @@ from threading import RLock
 
 from turboprint_logger.exceptions.managers import ItemNotFoundError
 from turboprint_logger.managers._mixins import TemporaryMixin
+from turboprint_logger.translate import t
 from turboprint_logger.utils.normalizers import normalize_flag_key
 
 __all__ = ("FlagsManager",)
@@ -76,7 +77,7 @@ class FlagsManager(TemporaryMixin[dict[str, bool]]):
             key = normalize_flag_key(key)
             current = self._var.get()
             if key not in current:
-                raise ItemNotFoundError(key)
+                raise ItemNotFoundError(t("managers.item_not_found", name=key))
             current.pop(key)
             self._var.set(current)
 

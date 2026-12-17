@@ -1,0 +1,5 @@
+{
+  "invalid_mode": "Invalid record mode: ${value}",
+  "read_only": "Cannot set ${name}: record is read-only",
+  "immutable_field": "Processors cannot set ${name}: field is immutable"
+}

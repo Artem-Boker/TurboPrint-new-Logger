@@ -14,6 +14,7 @@ from turboprint_logger.exceptions.core import (
     NegativeLevelError,
 )
 from turboprint_logger.exceptions.utils import InvalidLevelNameError
+from turboprint_logger.translate import t
 from turboprint_logger.utils.normalizers import normalize_level_name
 
 __all__ = ("Level", "LevelType")
@@ -62,13 +63,13 @@ class LevelType:
 
     def _validate(self) -> None:
         if self._value < 0:
-            msg = f"Level {self._name} cannot be negative: {self._value}"
+            msg = t("levels.negative", name=self._name, value=self._value)
             raise NegativeLevelError(msg)
         if not self._color or self._color.isspace():
-            msg = f"Level {self._name} has invalid color: {self._color}"
+            msg = t("levels.invalid_color", name=self._name, color=self._color)
             raise InvalidLevelColorError(msg)
         if self._emoji and not purely_emoji(self._emoji.strip()):
-            msg = f"Invalid emoji code: {self._raw_emoji}"
+            msg = t("levels.invalid_emoji", emoji=self._raw_emoji)
             raise InvalidLevelEmojiError(msg)
 
     def passed_level(self, level: LevelType) -> bool:
@@ -186,18 +187,18 @@ class Level(metaclass=LevelMeta):
         with cls._custom_levels_lock:
             for level in cls._standard_levels:
                 if level.name == normalized:
-                    msg = f"Level {normalized} is a standard level"
+                    msg = t("levels.standard_name", name=normalized)
                     raise LevelNameAlreadyExistsError(msg)
                 if level.value == value:
-                    msg = f"Level value {value} is a standard level"
+                    msg = t("levels.standard_value", value=value)
                     raise LevelValueAlreadyExistsError(msg)
 
             for level in cls._custom_levels:
                 if level.name == normalized:
-                    msg = f"Level {normalized} is already registered"
+                    msg = t("levels.name_registered", name=normalized)
                     raise LevelNameAlreadyExistsError(msg)
                 if level.value == value:
-                    msg = f"Level value {value} is already registered"
+                    msg = t("levels.value_registered", value=value)
                     raise LevelValueAlreadyExistsError(msg)
 
             new_level = LevelType(normalized, value, color, emoji_alias)

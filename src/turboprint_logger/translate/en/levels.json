@@ -1,0 +1,12 @@
+{
+  "negative": "Level ${name} cannot be negative: ${value}",
+  "invalid_color": "Level ${name} has invalid color: ${color}",
+  "invalid_emoji": "Invalid emoji code: ${emoji}",
+  "standard_name": "Level ${name} is a standard level",
+  "standard_value": "Level value ${value} is a standard level",
+  "name_registered": "Level ${name} is already registered",
+  "value_registered": "Level value ${value} is already registered",
+  "unknown": "Unknown level: ${value}",
+  "unknown_value": "Unknown level value: ${value}",
+  "invalid_value": "Invalid level value: ${value} (expected LevelType, str or int)"
+}

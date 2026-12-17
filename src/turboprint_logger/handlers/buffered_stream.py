@@ -13,6 +13,7 @@ from turboprint_logger.exceptions.handlers import (
     InvalidStreamFlushIntervalError,
 )
 from turboprint_logger.interfaces import Filter, Formatter, Handler
+from turboprint_logger.translate import t
 
 __all__ = ("BufferedStreamHandler",)
 
@@ -40,22 +41,22 @@ class BufferedStreamHandler(Handler):
     ) -> None:
         super().__init__(level, formatter, filters)
         if not callable(getattr(stream, "write", None)):
-            msg = "stream must provide a callable 'write' method"
+            msg = t("handlers.stream_missing_method", method="write")
             raise InvalidStreamError(msg)
         if not callable(getattr(stream, "flush", None)):
-            msg = "stream must provide a callable 'flush' method"
+            msg = t("handlers.stream_missing_method", method="flush")
             raise InvalidStreamError(msg)
         if not isinstance(buffer_size, int):
-            msg = "buffer_size must be an integer"
+            msg = t("handlers.buffer_size_not_integer")
             raise InvalidBufferSizeError(msg)
         if buffer_size < 1:
-            msg = "buffer_size must be greater than 0"
+            msg = t("common.must_be_positive", name="buffer_size")
             raise InvalidBufferSizeError(msg)
         if not isinstance(flush_interval, int | float):
-            msg = "flush_interval must be a number"
+            msg = t("common.must_be_number", name="flush_interval")
             raise InvalidStreamFlushIntervalError(msg)
         if flush_interval <= 0:
-            msg = "flush_interval must be greater than 0"
+            msg = t("common.must_be_positive", name="flush_interval")
             raise InvalidStreamFlushIntervalError(msg)
         self.stream = stream
         self.buffer: list[str] = []
@@ -110,7 +111,7 @@ class BufferedStreamHandler(Handler):
                     if self._timer.is_alive():
                         self._timer.join(timeout=1.0)
             except Exception as exc:
-                msg = f"failed to close stream: {exc}"
+                msg = t("handlers.stream_close_failed", exc=exc)
                 raise CloseException(msg) from exc
             self._timer = None
             self.flush()

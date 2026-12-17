@@ -1,0 +1,4 @@
+{
+  "retry_limit_exceeded": "${function}, последнее исключение ${exc_name}: ${exc}",
+  "retry_unknown": "Неизвестная ошибка в retry"
+}

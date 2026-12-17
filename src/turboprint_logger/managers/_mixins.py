@@ -6,6 +6,7 @@ from threading import Lock, RLock, local
 from typing import TypeVar
 
 from turboprint_logger.exceptions.managers import TemporaryMixinError
+from turboprint_logger.translate import t
 from turboprint_logger.utils.normalizers import normalize_context_key
 
 __all__ = ("CollectionMixin", "ItemMixin", "TemporaryMixin")
@@ -30,11 +31,11 @@ class TemporaryMixin[T]:
         with self._lock:
             if hasattr(self, "_enabled"):
                 if args:
-                    msg = "Status temporary() accepts only keyword arguments."
+                    msg = t("managers.status_keywords_only")
                     raise TemporaryMixinError(msg)
                 if unknown := set(kwargs) - {"status"}:
                     names = ", ".join(sorted(unknown))
-                    msg = f"Unexpected keyword argument(s): {names}"
+                    msg = t("managers.unexpected_keywords", names=names)
                     raise TemporaryMixinError(msg)
                 status = kwargs.pop("status", True)
                 self._thread_local.stack.append(self._enabled)
@@ -42,30 +43,28 @@ class TemporaryMixin[T]:
             elif hasattr(self, "_item"):
                 item = kwargs.pop("item", _MISSING)
                 if item is not _MISSING and args:
-                    msg = (
-                        "Item temporary() accepts either positional or keyword `item`."
-                    )
+                    msg = t("managers.item_either")
                     raise TemporaryMixinError(msg)
                 if item is _MISSING:
                     if len(args) != 1:
-                        msg = "Item temporary() accepts exactly one positional item."
+                        msg = t("managers.item_exactly_one")
                         raise TemporaryMixinError(msg)
                     item = args[0]
                 if kwargs:
-                    msg = "Item temporary() accepts only `item`."
+                    msg = t("managers.item_only")
                     raise TemporaryMixinError(msg)
                 self._thread_local.stack.append(self._item)
                 self._item = item
             elif hasattr(self, "_items") and isinstance(self._items, list):
                 if kwargs:
-                    msg = "Collection temporary() accepts only positional items."
+                    msg = t("managers.collection_positional_only")
                     raise TemporaryMixinError(msg)
                 self._thread_local.stack.append(self._items.copy())
                 self._items = list(args) if replace else [*self._items, *args]
             elif hasattr(self, "_items") and isinstance(self._items, dict):
                 items = kwargs
                 if args:
-                    msg = "Context temporary() accepts only keyword items."
+                    msg = t("managers.context_keywords_only")
                     raise TemporaryMixinError(msg)
                 normalized = {
                     normalize_context_key(key): value for key, value in items.items()
@@ -73,7 +72,9 @@ class TemporaryMixin[T]:
                 self._thread_local.stack.append(self._items.copy())
                 self._items = normalized if replace else {**self._items, **normalized}
             else:
-                msg = f"{self.__class__.__name__} does not support temporary override."
+                msg = t(
+                    "managers.temporary_unsupported", class_name=self.__class__.__name__
+                )
                 raise TemporaryMixinError(msg)
 
             try:

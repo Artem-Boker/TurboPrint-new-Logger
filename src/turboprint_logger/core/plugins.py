@@ -11,7 +11,8 @@ from turboprint_logger.exceptions.core import (
     PluginTypeError,
 )
 from turboprint_logger.interfaces import Filter, Formatter, Handler, Processor
-from turboprint_logger.utils.std import write_error
+from turboprint_logger.translate import t
+from turboprint_logger.utils.std import write_error, write_error_message
 
 __all__ = (
     "get_filter",
@@ -51,12 +52,16 @@ def _register[T: type[Handler | Filter | Formatter | Processor]](
 ) -> Callable[[T], T]:
     def decorator(cls: T) -> T:
         if not issubclass(cls, type_):
-            msg = f"{cls.__name__} must be subclass of {type_.__name__}"
+            msg = t(
+                "plugins.not_subclass",
+                class_name=cls.__name__,
+                base_name=type_.__name__,
+            )
             raise PluginTypeError(msg)
         with lock:
             key = name or cls.__name__
             if key in dict_ and dict_[key] is not cls:
-                msg = f"{cls.__name__} '{key}' already registered"
+                msg = t("plugins.already_registered", class_name=cls.__name__, name=key)
                 raise PluginAlreadyRegisteredError(msg)
             dict_[key] = cls
         return cls
@@ -70,7 +75,7 @@ def _get[T: type[Handler | Filter | Formatter | Processor]](
     try:
         return dict_[name]
     except KeyError:
-        msg = f"Unknown {type_.__name__.lower()}: {name}"
+        msg = t("plugins.unknown", kind=type_.__name__.lower(), name=name)
         raise PluginNotFoundError(msg) from None
 
 
@@ -120,21 +125,25 @@ def load_entry_points(*, silent: bool = True) -> dict[str, list[str]]:
                 if not silent:
                     raise
                 write_error(
-                    f"Failed to load entry point "
-                    f"'{ep.name}' from group '{group}': "
-                    f"{type(exc).__name__}: {exc}"
+                    "plugins.entry_point_load_failed",
+                    ep_name=ep.name,
+                    group=group,
+                    exc_name=type(exc).__name__,
+                    exc_message=str(exc),
                 )
                 continue
 
             if not (isinstance(cls, type) and issubclass(cls, base_type)):
-                msg = (
-                    f"Entry point '{ep.name}' in group "
-                    f"'{group}' must be a subclass of {base_type.__name__}, "
-                    f"got {cls!r}"
+                msg = t(
+                    "plugins.entry_point_not_subclass",
+                    ep_name=ep.name,
+                    group=group,
+                    base_name=base_type.__name__,
+                    got=repr(cls),
                 )
                 if not silent:
                     raise PluginTypeError(msg)
-                write_error(msg)
+                write_error_message(msg)
                 continue
 
             name = ep.name
@@ -143,14 +152,15 @@ def load_entry_points(*, silent: bool = True) -> dict[str, list[str]]:
                     if registry[name] is cls:
                         loaded[group].append(name)
                         continue
-                    msg = (
-                        f"Entry point '{name}' in group "
-                        f"'{group}' conflicts with already registered "
-                        f"{registry[name].__name__!r}"
+                    msg = t(
+                        "plugins.entry_point_conflict",
+                        ep_name=name,
+                        group=group,
+                        registered=repr(registry[name].__name__),
                     )
                     if not silent:
                         raise PluginAlreadyRegisteredError(msg)
-                    write_error(msg)
+                    write_error_message(msg)
                     continue
                 registry[name] = cls
 

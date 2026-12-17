@@ -30,7 +30,12 @@ class CallbackFilter(Filter):
         except Exception as exc:
             if self._on_error == "raise":
                 raise
-            write_error(f"{type(exc).__name__}[{self.__class__.__name__}]: {exc}")
+            write_error(
+                "common.component_error",
+                exc_name=type(exc).__name__,
+                class_name=self.__class__.__name__,
+                exc=exc,
+            )
             return self._on_error == "pass"
 
         return bool(result)

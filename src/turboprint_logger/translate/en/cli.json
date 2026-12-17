@@ -1,0 +1,4 @@
+{
+  "extra_not_installed": "CLI extra libraries are not installed",
+  "package_not_installed": "Package ${package_name} is not installed"
+}

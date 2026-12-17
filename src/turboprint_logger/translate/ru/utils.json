@@ -1,0 +1,9 @@
+{
+  "reserved_name": "Зарезервированное значение (${kind}): ${name}",
+  "invalid_name": "Недопустимое значение (${kind}): ${name}",
+  "container_name": "имя контейнера",
+  "logger_name": "имя логгера",
+  "level_name": "имя уровня",
+  "context_key": "ключ контекста",
+  "flag_key": "ключ флага"
+}

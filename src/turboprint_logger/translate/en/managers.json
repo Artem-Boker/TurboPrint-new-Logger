@@ -1,0 +1,11 @@
+{
+  "status_keywords_only": "Status temporary() accepts only keyword arguments.",
+  "unexpected_keywords": "Unexpected keyword argument(s): ${names}",
+  "item_either": "Item temporary() accepts either positional or keyword `item`.",
+  "item_exactly_one": "Item temporary() accepts exactly one positional item.",
+  "item_only": "Item temporary() accepts only `item`.",
+  "collection_positional_only": "Collection temporary() accepts only positional items.",
+  "context_keywords_only": "Context temporary() accepts only keyword items.",
+  "temporary_unsupported": "${class_name} does not support temporary override.",
+  "item_not_found": "Item not found: ${name}"
+}

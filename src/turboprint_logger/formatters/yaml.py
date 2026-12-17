@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from turboprint_logger.core.record import Record
 from turboprint_logger.exceptions.base import LibraryImportError
 from turboprint_logger.formatters.structured import StructuredFormatter
+from turboprint_logger.translate import t
 from turboprint_logger.utils.imports import try_import
 
 __all__ = ("YAMLFormatter",)
@@ -22,7 +23,7 @@ class YAMLFormatter(StructuredFormatter):
         sort_keys: bool = False,
     ) -> None:
         if not dump:
-            msg = "yaml is not installed"
+            msg = t("common.library_not_installed", library="yaml")
             raise LibraryImportError(msg)
         super().__init__(
             include=include, exclude=exclude, rename=rename, sort_keys=sort_keys

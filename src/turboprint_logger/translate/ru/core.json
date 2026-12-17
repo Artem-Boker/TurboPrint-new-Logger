@@ -1,0 +1,4 @@
+{
+  "container_direct_instantiation": "Нельзя создать Container напрямую. Используйте Container.get_container()",
+  "logger_singleton": "Logger — синглтон, используйте Logger.get_logger()"
+}

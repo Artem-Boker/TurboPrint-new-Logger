@@ -1,0 +1,6 @@
+{
+  "component_error": "${exc_name}[${class_name}]: ${exc}",
+  "library_not_installed": "Библиотека ${library} не установлена",
+  "must_be_positive": "${name} должен быть больше 0",
+  "must_be_number": "${name} должен быть числом"
+}

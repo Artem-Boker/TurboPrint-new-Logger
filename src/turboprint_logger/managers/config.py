@@ -26,6 +26,7 @@ from turboprint_logger.exceptions.managers import (
 )
 from turboprint_logger.interfaces import Filter, Formatter, Handler
 from turboprint_logger.interfaces.processor import Processor
+from turboprint_logger.translate import t
 from turboprint_logger.utils.imports import try_import
 from turboprint_logger.utils.std import write_error
 
@@ -93,38 +94,40 @@ class ConfigManager:
     def parse_file(self, file_path: str | Path) -> dict[str, Any]:
         path = Path(file_path).expanduser()
         if not path.is_file():
-            msg = f"Config file does not exist or is not a file: {path}"
+            msg = t("config.file_not_found", path=path)
             raise ConfigParserError(msg)
         suffix = path.suffix.strip().lower().removeprefix(".")
         with self._lock:
             parser = self._parsers.get(suffix)
         if not parser:
-            msg = f"Unsupported config extension: {path.suffix or '<none>'}"
+            msg = t("config.unsupported_extension", suffix=path.suffix or "<none>")
             raise ConfigParserError(msg)
         try:
             size = path.stat().st_size
             if size > _MAX_CONFIG_BYTES:
-                msg = (
-                    f"Config file {path} is too large: {size} bytes. "
-                    f"Maximum allowed is {_MAX_CONFIG_BYTES} bytes"
+                msg = t(
+                    "config.file_too_large",
+                    path=path,
+                    size=size,
+                    max_size=_MAX_CONFIG_BYTES,
                 )
                 raise ConfigParserError(msg)
             source = path.read_text(encoding="utf-8")
         except OSError as exc:
-            msg = f"Unable to read config file {path}: {exc}"
+            msg = t("config.read_failed", path=path, exc=exc)
             raise ConfigParserError(msg) from exc
         except UnicodeDecodeError as exc:
-            msg = f"Config file {path} is not valid UTF-8: {exc}"
+            msg = t("config.not_utf8", path=path, exc=exc)
             raise ConfigParserError(msg) from exc
         try:
             data = parser(source)
         except ConfigParserError:
             raise
         except Exception as exc:
-            msg = f"Failed to parse config file {path}: {exc}"
+            msg = t("config.parse_failed", path=path, exc=exc)
             raise ConfigParserError(msg) from exc
         if not isinstance(data, dict):
-            msg = "Config root must be an object/dict"
+            msg = t("config.root_not_dict")
             raise ConfigSpecError(msg)
         return self._interpolate_value(data)
 
@@ -142,14 +145,14 @@ class ConfigManager:
 
         loggers = cast(dict[str, Any], config.get("loggers", {}))
         if not isinstance(loggers, dict):
-            msg = "Config key 'loggers' must be a dict"
+            msg = t("config.loggers_not_dict")
             raise ConfigSpecError(msg)
         for name, raw_spec in loggers.items():
             if not isinstance(name, str):
-                msg = f"Logger name must be a string, got: {type(name).__name__}"
+                msg = t("config.logger_name_not_string", type_name=type(name).__name__)
                 raise ConfigSpecError(msg)
             if not isinstance(raw_spec, dict):
-                msg = f"Logger config for '{name}' must be a dict"
+                msg = t("config.logger_config_not_dict", name=name)
                 raise ConfigSpecError(msg)
             logger_name = _ROOT_LOGGER_NAME if name == _ROOT_LOGGER_NAME else name
 
@@ -165,7 +168,7 @@ class ConfigManager:
     ) -> None:
         path = Path(file_path)
         if interval <= 0:
-            msg = "Auto-reload interval must be > 0"
+            msg = t("config.reload_interval_invalid")
             raise ConfigReloadError(msg)
 
         thread = self._create_thread(path, interval)
@@ -185,7 +188,7 @@ class ConfigManager:
     def _create_thread(self, path: Path, interval: float) -> Thread:
         with self._lock:
             if self._watch_thread and self._watch_thread.is_alive():
-                msg = "Auto-reload already enabled"
+                msg = t("config.reload_already_enabled")
                 raise ConfigWatchAlreadyRunningError(msg)
             self._watch_file = path
             self._watch_interval = interval
@@ -229,8 +232,11 @@ class ConfigManager:
                     self.load_file(path)
                 except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                     write_error(
-                        f"{exc.__class__.__name__}[{self.__class__.__name__}]: "
-                        f"Auto-reload failed for {path}: {exc}"
+                        "config.reload_failed",
+                        exc_name=exc.__class__.__name__,
+                        class_name=self.__class__.__name__,
+                        path=path,
+                        exc=exc,
                     )
                 else:
                     last_signature = signature
@@ -271,7 +277,7 @@ class ConfigManager:
         if "handlers" in spec:
             handlers_spec = spec["handlers"]
             if not isinstance(handlers_spec, list):
-                msg = "Logger key 'handlers' must be a list"
+                msg = t("config.logger_key_type", key="handlers", type_name="list")
                 raise ConfigSpecError(msg)
             handlers = [
                 cast(Handler, self._build_component("handler", item))
@@ -281,7 +287,7 @@ class ConfigManager:
         if "processors" in spec:
             processors_spec = spec["processors"]
             if not isinstance(processors_spec, list):
-                msg = "Logger key 'processors' must be a list"
+                msg = t("config.logger_key_type", key="processors", type_name="list")
                 raise ConfigSpecError(msg)
             processors = [
                 cast(Processor, self._build_component("processor", item))
@@ -291,7 +297,7 @@ class ConfigManager:
         if "filters" in spec:
             filters_spec = spec["filters"]
             if not isinstance(filters_spec, list):
-                msg = "Logger key 'filters' must be a list"
+                msg = t("config.logger_key_type", key="filters", type_name="list")
                 raise ConfigSpecError(msg)
             filters = [
                 cast("Filter", self._build_component("filter", item))
@@ -307,19 +313,19 @@ class ConfigManager:
         if "context" in spec:
             context = spec["context"]
             if not isinstance(context, dict):
-                msg = "Logger key 'context' must be a dict"
+                msg = t("config.logger_key_type", key="context", type_name="dict")
                 raise ConfigSpecError(msg)
             logger.context.update(**context)
         if "tags" in spec:
             tags = spec["tags"]
             if not isinstance(tags, list):
-                msg = "Logger key 'tags' must be a list"
+                msg = t("config.logger_key_type", key="tags", type_name="list")
                 raise ConfigSpecError(msg)
             logger.tags.add(*[str(tag) for tag in tags])
         if "flags" in spec:
             flags = spec["flags"]
             if not isinstance(flags, dict):
-                msg = "Logger key 'flags' must be a dict"
+                msg = t("config.logger_key_type", key="flags", type_name="dict")
                 raise ConfigSpecError(msg)
             logger.flags.update(**{
                 str(key): bool(value) for key, value in flags.items()
@@ -329,7 +335,7 @@ class ConfigManager:
         with self._lock:
             factory = self._factories.get(kind)
         if not factory:
-            msg = f"Unknown component kind '{kind}'"
+            msg = t("config.unknown_kind", kind=kind)
             raise ConfigSpecError(msg)
 
         normalized_spec: dict[str, Any]
@@ -338,7 +344,7 @@ class ConfigManager:
         elif isinstance(spec, dict):
             normalized_spec = dict(spec)
         else:
-            msg = f"Invalid {kind} spec: {spec!r}"
+            msg = t("config.invalid_spec", kind=kind, spec=repr(spec))
             raise ConfigSpecError(msg)
 
         return factory(normalized_spec)
@@ -347,22 +353,20 @@ class ConfigManager:
     def _parse_json(source: str) -> dict[str, Any]:
         payload = json_loads(source)
         if not isinstance(payload, dict):
-            msg = "JSON config root must be an object"
+            msg = t("config.json_root_not_object")
             raise ConfigParserError(msg)
         return payload
 
     @staticmethod
     def _parse_yaml(source: str) -> dict[str, Any]:
         if not (safe_load := try_import("yaml", "safe_load")):
-            msg = (
-                "YAML parser is unavailable. Install 'PyYAML' to load .yaml/.yml files"
-            )
+            msg = t("config.yaml_unavailable")
             raise ConfigParserError(msg)
         payload = safe_load(source)
         if payload is None:
             return {}
         if not isinstance(payload, dict):
-            msg = "YAML config root must be an object"
+            msg = t("config.yaml_root_not_object")
             raise ConfigParserError(msg)
         return payload
 
@@ -372,7 +376,7 @@ class ConfigManager:
             return value
         if isinstance(value, str) and (level := Level.get_by_name(value)):
             return level
-        msg = f"Unknown level: {value!r}"
+        msg = t("levels.unknown", value=repr(value))
         raise ConfigSpecError(msg)
 
     @staticmethod
@@ -380,26 +384,26 @@ class ConfigManager:
         name = str(spec.get("name", "")).strip()
         kwargs = spec.get("kwargs", {})
         if not name:
-            msg = "Formatter spec requires non-empty 'name'"
+            msg = t("config.name_required", kind="Formatter")
             raise ConfigSpecError(msg)
         if not isinstance(kwargs, dict):
-            msg = "Formatter 'kwargs' must be a dict"
+            msg = t("config.kwargs_not_dict", kind="Formatter")
             raise ConfigSpecError(msg)
         try:
             cls = get_formatter(name)
             return cls(**kwargs)
         except Exception as exc:
-            msg = f"Unable to build formatter '{name}': {exc}"
+            msg = t("config.build_failed", kind="formatter", name=name, exc=exc)
             raise ConfigSpecError(msg) from exc
 
     def _build_filter(self, spec: dict[str, Any]) -> Filter:
         name = str(spec.get("name", "")).strip()
         kwargs = spec.get("kwargs", {})
         if not name:
-            msg = "Filter spec requires non-empty 'name'"
+            msg = t("config.name_required", kind="Filter")
             raise ConfigSpecError(msg)
         if not isinstance(kwargs, dict):
-            msg = "Filter 'kwargs' must be a dict"
+            msg = t("config.kwargs_not_dict", kind="Filter")
             raise ConfigSpecError(msg)
 
         kwargs = dict(kwargs)
@@ -416,7 +420,7 @@ class ConfigManager:
             cls = get_filter(name)
             return cls(**kwargs)
         except Exception as exc:
-            msg = f"Unable to build filter '{name}': {exc}"
+            msg = t("config.build_failed", kind="filter", name=name, exc=exc)
             raise ConfigSpecError(msg) from exc
 
     @staticmethod
@@ -424,27 +428,27 @@ class ConfigManager:
         name = str(spec.get("name", "")).strip()
         kwargs = spec.get("kwargs", {})
         if not name:
-            msg = "Processor spec requires non-empty 'name'"
+            msg = t("config.name_required", kind="Processor")
             raise ConfigSpecError(msg)
         if not isinstance(kwargs, dict):
-            msg = "Processor 'kwargs' must be a dict"
+            msg = t("config.kwargs_not_dict", kind="Processor")
             raise ConfigSpecError(msg)
 
         try:
             cls = get_processor(name)
             return cls(**kwargs)
         except Exception as exc:
-            msg = f"Unable to build processor '{name}': {exc}"
+            msg = t("config.build_failed", kind="processor", name=name, exc=exc)
             raise ConfigSpecError(msg) from exc
 
     def _build_handler(self, spec: dict[str, Any]) -> Handler:
         name = str(spec.get("name", "")).strip()
         kwargs = spec.get("kwargs", {})
         if not name:
-            msg = "Handler spec requires non-empty 'name'"
+            msg = t("config.name_required", kind="Handler")
             raise ConfigSpecError(msg)
         if not isinstance(kwargs, dict):
-            msg = "Handler 'kwargs' must be a dict"
+            msg = t("config.kwargs_not_dict", kind="Handler")
             raise ConfigSpecError(msg)
 
         kwargs = dict(kwargs)
@@ -456,7 +460,7 @@ class ConfigManager:
             )
         if "filters" in kwargs:
             if not isinstance(kwargs["filters"], list):
-                msg = "Handler key 'filters' must be a list"
+                msg = t("config.handler_filters_not_list")
                 raise ConfigSpecError(msg)
             kwargs["filters"] = [
                 self._build_component("filter", filter_spec)
@@ -467,7 +471,7 @@ class ConfigManager:
             cls = get_handler(name)
             return cls(**kwargs)
         except Exception as exc:
-            msg = f"Unable to build handler '{name}': {exc}"
+            msg = t("config.build_failed", kind="handler", name=name, exc=exc)
             raise ConfigSpecError(msg) from exc
 
     @staticmethod
@@ -488,9 +492,7 @@ class ConfigManager:
             return env_val
         if default is not None:
             return default
-        msg = (
-            f"Environment variable '{var_name}' is not set and no default was provided"
-        )
+        msg = t("config.env_not_set", var_name=var_name)
         raise ConfigSpecError(msg)
 
     @classmethod

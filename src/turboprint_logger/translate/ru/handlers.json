@@ -1,0 +1,15 @@
+{
+  "stream_missing_method": "stream должен иметь вызываемый метод '${method}'",
+  "buffer_size_not_integer": "buffer_size должен быть целым числом",
+  "stream_close_failed": "Не удалось закрыть поток: ${exc}",
+  "stream_write_failed": "${exc_name}[${class_name}]: Не удалось записать в поток: ${exc}",
+  "separator_not_string": "separator должен быть строкой",
+  "separator_empty": "separator должен быть непустой строкой",
+  "file_open_failed": "Не удалось открыть файл ${path}: ${exc}",
+  "file_close_failed": "Не удалось закрыть файл ${path}: ${exc}",
+  "file_write_failed": "Не удалось записать в файл ${path}: ${exc}",
+  "file_closed": "Файл ${path} закрыт",
+  "file_reopen_failed": "${exc_name}[${class_name}]: Не удалось повторно открыть ${path}: ${exc}",
+  "rotation_limit_required": "${class_name} требует хотя бы один из параметров max_bytes или max_lines",
+  "invalid_when": "Недопустимое значение when: ${when}"
+}

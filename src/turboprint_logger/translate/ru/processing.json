@@ -1,0 +1,8 @@
+{
+  "log_method_failed": "Ошибка вызова ${class_name}.__log__ для ${key}: ${exc}",
+  "log_method_not_dict": "${class_name}.__log__ должен возвращать dict, получен ${type_name} для ключа ${key}",
+  "processor_start_failed": "Ошибка запуска процессора ${class_name}: ${exc}",
+  "processor_end_failed": "Ошибка завершения процессора ${class_name}: ${exc}",
+  "filter_failed": "Ошибка применения фильтра ${class_name}: ${exc}",
+  "handler_failed": "Ошибка применения обработчика ${class_name}: ${exc}"
+}

@@ -11,6 +11,7 @@ from turboprint_logger.exceptions.core import ContainerInstantiationError
 from turboprint_logger.formatters import SimpleFormatter
 from turboprint_logger.handlers.stream import StreamHandler
 from turboprint_logger.managers.collections import DefaultManager, GlobalManager
+from turboprint_logger.translate import t
 from turboprint_logger.utils.normalizers import (
     normalize_container_name,
     normalize_logger_name,
@@ -48,7 +49,7 @@ class Container:
         self._prefix_configs: dict[str, Config]
         self.globals: GlobalManager
         self.defaults: DefaultManager
-        msg = "Container cannot be instantiated directly. Use Container.get_container()"
+        msg = t("core.container_direct_instantiation")
         raise ContainerInstantiationError(msg)
 
     @property

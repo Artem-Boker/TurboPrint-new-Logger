@@ -11,6 +11,7 @@ from turboprint_logger.exceptions.utils import (
     InvalidLoggerNameError,
     NormalizerException,
 )
+from turboprint_logger.translate import t
 
 __all__ = (
     "normalize_container_name",
@@ -47,7 +48,7 @@ def _normalize(  # ruff: ignore[too-many-parameters]
 ) -> str:
     name = name.strip().upper() if upper else name.strip().lower()
     if name in reserved:
-        msg = f"Reserved {error_message}: {name}"
+        msg = t("utils.reserved_name", kind=t(f"utils.{error_message}"), name=name)
         raise exception_type(msg)
     returned = True
     if not name:
@@ -62,13 +63,13 @@ def _normalize(  # ruff: ignore[too-many-parameters]
     if returned:
         return name
 
-    msg = f"Invalid {error_message}: {name}"
+    msg = t("utils.invalid_name", kind=t(f"utils.{error_message}"), name=name)
     raise exception_type(msg)
 
 
 def normalize_container_name(name: str) -> str:
     return _normalize(
-        "container name",
+        "container_name",
         InvalidContainerNameError,
         _RESERVED_CONTAINER_NAMES,
         name,
@@ -79,7 +80,7 @@ def normalize_container_name(name: str) -> str:
 
 def normalize_logger_name(name: str) -> str:
     return _normalize(
-        "logger name",
+        "logger_name",
         InvalidLoggerNameError,
         _RESERVED_LOGGER_NAMES,
         name,
@@ -90,7 +91,7 @@ def normalize_logger_name(name: str) -> str:
 
 def normalize_level_name(name: str) -> str:
     return _normalize(
-        "level name",
+        "level_name",
         InvalidLevelNameError,
         _RESERVED_LEVEL_NAMES,
         name,
@@ -101,7 +102,7 @@ def normalize_level_name(name: str) -> str:
 
 def normalize_context_key(key: str) -> str:
     return _normalize(
-        "context key",
+        "context_key",
         InvalidContextKeyError,
         _RESERVED_CONTEXT_KEYS,
         key,
@@ -112,7 +113,7 @@ def normalize_context_key(key: str) -> str:
 
 def normalize_flag_key(key: str) -> str:
     return _normalize(
-        "flag key",
+        "flag_key",
         InvalidFlagKeyError,
         _RESERVED_FLAG_KEYS,
         key,

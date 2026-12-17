@@ -14,6 +14,7 @@ from turboprint_logger.exceptions.handlers import (
 )
 from turboprint_logger.handlers.file import FileHandler
 from turboprint_logger.interfaces import Filter, Formatter
+from turboprint_logger.translate import t
 
 __all__ = ("RotatingFileHandler",)
 
@@ -55,7 +56,9 @@ class RotatingFileHandler(FileHandler):
             truncate_on_open=truncate_on_open,
         )
         if max_bytes is None and max_lines is None:
-            msg = f"{self.__class__.__name__} required at least one of max_bytes or max_lines"  # ruff: ignore[line-too-long]
+            msg = t(
+                "handlers.rotation_limit_required", class_name=self.__class__.__name__
+            )
             raise FileHandlerConfigError(msg)
         self.compress = compress
         self.max_bytes = max_bytes
@@ -146,10 +149,10 @@ class RotatingFileHandler(FileHandler):
                 try:
                     self._file.write(line)
                 except Exception as exc:
-                    msg = f"Could not write to file {self.file_path}: {exc}"
+                    msg = t("handlers.file_write_failed", path=self.file_path, exc=exc)
                     raise FileWriteError(msg) from exc
             else:
-                msg = f"File {self.file_path} is closed"
+                msg = t("handlers.file_closed", path=self.file_path)
                 raise FileClosedError(msg)
             self._current_size += len(line.encode(self.encoding))
             if self.max_lines is not None:

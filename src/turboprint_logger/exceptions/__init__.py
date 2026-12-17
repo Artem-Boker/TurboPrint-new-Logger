@@ -11,6 +11,7 @@ from .integrations import IntegrationException
 from .interfaces import InterfaceException
 from .managers import ManagerException
 from .processors import ProcessorException
+from .translate import TranslateException
 from .utils import UtilsException
 
 __all__ = (
@@ -25,6 +26,7 @@ __all__ = (
     "LibraryImportError",
     "ManagerException",
     "ProcessorException",
+    "TranslateException",
     "TurboPrintException",
     "UtilsException",
 )

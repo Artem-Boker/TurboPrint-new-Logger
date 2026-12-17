@@ -7,6 +7,7 @@ from typing import Any
 
 from turboprint_logger.exceptions.managers import ItemNotFoundError
 from turboprint_logger.managers._mixins import TemporaryMixin
+from turboprint_logger.translate import t
 from turboprint_logger.utils.normalizers import normalize_context_key
 
 __all__ = ("ContextManager",)
@@ -65,7 +66,7 @@ class ContextManager(TemporaryMixin[dict]):
         key = normalize_context_key(key)
         current = self._snapshot()
         if key not in current:
-            raise ItemNotFoundError(key)
+            raise ItemNotFoundError(t("managers.item_not_found", name=key))
         current.pop(key)
         self._var.set(current)
 

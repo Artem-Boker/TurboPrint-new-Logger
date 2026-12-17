@@ -1,0 +1,4 @@
+{
+  "invalid_mode": "Недопустимый режим: ${mode}",
+  "invalid_sampling_rate": "Недопустимая частота выборки: ${rate}"
+}

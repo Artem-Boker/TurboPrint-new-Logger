@@ -1,0 +1,8 @@
+{
+  "not_subclass": "${class_name} must be subclass of ${base_name}",
+  "already_registered": "${class_name} '${name}' already registered",
+  "unknown": "Unknown ${kind}: ${name}",
+  "entry_point_not_subclass": "Entry point '${ep_name}' in group '${group}' must be a subclass of ${base_name}, got ${got}",
+  "entry_point_conflict": "Entry point '${ep_name}' in group '${group}' conflicts with already registered ${registered}",
+  "entry_point_load_failed": "Failed to load entry point '${ep_name}' from group '${group}': ${exc_name}: ${exc_message}"
+}

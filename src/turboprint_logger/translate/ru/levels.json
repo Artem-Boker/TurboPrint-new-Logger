@@ -1,0 +1,12 @@
+{
+  "negative": "Уровень ${name} не может быть отрицательным: ${value}",
+  "invalid_color": "У уровня ${name} недопустимый цвет: ${color}",
+  "invalid_emoji": "Недопустимый код эмодзи: ${emoji}",
+  "standard_name": "Уровень ${name} является стандартным",
+  "standard_value": "Значение уровня ${value} занято стандартным уровнем",
+  "name_registered": "Уровень ${name} уже зарегистрирован",
+  "value_registered": "Уровень со значением ${value} уже зарегистрирован",
+  "unknown": "Неизвестный уровень: ${value}",
+  "unknown_value": "Неизвестное значение уровня: ${value}",
+  "invalid_value": "Недопустимое значение уровня: ${value} (ожидается LevelType, str или int)"
+}

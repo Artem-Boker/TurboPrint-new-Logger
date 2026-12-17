@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 
 from turboprint_logger.core.record import Record
 from turboprint_logger.exceptions.interfaces import InterfaceMethodNotImplementedError
+from turboprint_logger.translate import t
 
 __all__ = ("Filter",)
 
@@ -13,7 +14,7 @@ class Filter(ABC):
 
     @abstractmethod
     def filter(self, record: Record) -> bool:
-        msg = "Filter.filter must be implemented by subclasses"
+        msg = t("interfaces.not_implemented", method="Filter.filter")
         raise InterfaceMethodNotImplementedError(msg)
 
     def __invert__(self) -> Filter:

@@ -18,6 +18,7 @@ from turboprint_logger.core.logger.managers import (
 from turboprint_logger.core.logger.processing import LoggerProcessing
 from turboprint_logger.core.logger.types import LoggerBaseState, LoggerState
 from turboprint_logger.exceptions.core.logger.base import LoggerInstantiationError
+from turboprint_logger.translate import t
 from turboprint_logger.utils.normalizers import normalize_logger_name
 
 __all__ = ("Logger",)
@@ -75,7 +76,7 @@ class Logger(
         self._logger_state: LoggerBaseState
         self._managers_state: LoggerManagersState
         self._processing: LoggerProcessing
-        msg = "Logger is a singleton class, use Logger.get_logger() instead"
+        msg = t("core.logger_singleton")
         raise LoggerInstantiationError(msg)
 
     @classmethod

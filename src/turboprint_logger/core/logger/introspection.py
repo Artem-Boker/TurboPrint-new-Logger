@@ -8,6 +8,7 @@ from turboprint_logger.exceptions.core.levels import (
     InvalidLevelError,
     InvalidLevelTypeError,
 )
+from turboprint_logger.translate import t
 
 __all__ = ("apply_config",)
 
@@ -18,16 +19,16 @@ def resolve_level(value: object) -> LevelType:
     if isinstance(value, str):
         level = Level.get_by_name(value)
         if level is None:
-            msg = f"Unknown level: {value!r}"
+            msg = t("levels.unknown", value=repr(value))
             raise InvalidLevelError(msg)
         return level
     if isinstance(value, int) and not isinstance(value, bool):
         level = Level.get_by_value(value)
         if level is None:
-            msg = f"Unknown level value: {value!r}"
+            msg = t("levels.unknown_value", value=repr(value))
             raise InvalidLevelError(msg)
         return level
-    msg = f"Invalid level value: {value!r} (expected LevelType, str or int)"
+    msg = t("levels.invalid_value", value=repr(value))
     raise InvalidLevelTypeError(msg)
 
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from turboprint_logger.exceptions.base import LibraryImportError
+from turboprint_logger.translate import t
 
 __all__ = ("start",)
 
@@ -11,7 +12,7 @@ class Main:
             import rich  # pyright: ignore[reportMissingImports] # ruff: ignore[unused-import, import-outside-top-level]
             import typer  # pyright: ignore[reportMissingImports] # ruff: ignore[import-outside-top-level]
         except ImportError as exc:
-            msg = "cli extra libraries is not installed"
+            msg = t("cli.extra_not_installed")
             raise LibraryImportError(msg) from exc
         self.Typer = typer.Typer
 

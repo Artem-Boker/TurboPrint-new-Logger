@@ -1,0 +1,8 @@
+{
+  "log_method_failed": "Error calling ${class_name}.__log__ on ${key}: ${exc}",
+  "log_method_not_dict": "${class_name}.__log__ must return dict, got ${type_name} for key ${key}",
+  "processor_start_failed": "Error starting processor ${class_name}: ${exc}",
+  "processor_end_failed": "Error ending processor ${class_name}: ${exc}",
+  "filter_failed": "Error applying filter ${class_name}: ${exc}",
+  "handler_failed": "Error applying handler ${class_name}: ${exc}"
+}

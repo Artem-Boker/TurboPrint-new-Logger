@@ -14,6 +14,7 @@ from turboprint_logger.exceptions.decorators import (
     RetryLimitExceededError,
     UnknownRetryError,
 )
+from turboprint_logger.translate import t
 
 __all__ = ("retry",)
 
@@ -106,11 +107,14 @@ class RetryDecorator:
     @staticmethod
     def _raise_final(func_name: str, last_exc: Exception | None) -> None:
         if last_exc:
-            msg = (
-                f"{func_name}, last exception {last_exc.__class__.__name__}: {last_exc}"
+            msg = t(
+                "decorators.retry_limit_exceeded",
+                function=func_name,
+                exc_name=last_exc.__class__.__name__,
+                exc=last_exc,
             )
             raise RetryLimitExceededError(msg) from last_exc
-        msg = "Unknown error in retry"
+        msg = t("decorators.retry_unknown")
         raise UnknownRetryError(msg)
 
     def __call__(self, func: FuncT) -> FuncT:  # ruff: ignore[complex-structure]

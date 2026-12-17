@@ -10,6 +10,7 @@ from types import FrameType, MappingProxyType, TracebackType
 from typing import TYPE_CHECKING, Any, Literal
 
 from turboprint_logger.exceptions.core import RecordMutationError
+from turboprint_logger.translate import t
 
 if TYPE_CHECKING:
     from turboprint_logger.core.levels import LevelType
@@ -95,7 +96,7 @@ class Record:
     def __setattr__(self, name: str, value: object) -> None:
         if name == "_record_mode":
             if value not in {"readonly", "mutable"}:
-                msg = f"Invalid record mode: {value}"
+                msg = t("record.invalid_mode", value=value)
                 raise ValueError(msg)
             object.__setattr__(self, name, value)
             return
@@ -105,10 +106,10 @@ class Record:
             return
 
         if self.record_mode == "readonly":
-            msg = f"Cannot set {name!r}: record is read-only"
+            msg = t("record.read_only", name=repr(name))
             raise RecordMutationError(msg)
         if name not in _MUTABLE_FIELDS:
-            msg = f"Processors cannot set {name!r}: field is immutable"
+            msg = t("record.immutable_field", name=repr(name))
             raise RecordMutationError(msg)
         object.__setattr__(self, name, value)
 

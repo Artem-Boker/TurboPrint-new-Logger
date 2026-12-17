@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 
 from turboprint_logger.core.record import Record
 from turboprint_logger.exceptions.interfaces import InterfaceMethodNotImplementedError
+from turboprint_logger.translate import t
 
 __all__ = ("Formatter",)
 
@@ -13,7 +14,7 @@ class Formatter(ABC):
 
     @abstractmethod
     def format(self, record: Record) -> str:
-        msg = "Formatter.format must be implemented by subclasses"
+        msg = t("interfaces.not_implemented", method="Formatter.format")
         raise InterfaceMethodNotImplementedError(msg)
 
     def __str__(self) -> str:

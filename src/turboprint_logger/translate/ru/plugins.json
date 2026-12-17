@@ -1,0 +1,8 @@
+{
+  "not_subclass": "${class_name} должен быть подклассом ${base_name}",
+  "already_registered": "${class_name} '${name}' уже зарегистрирован",
+  "unknown": "Неизвестный компонент (${kind}): ${name}",
+  "entry_point_not_subclass": "Точка входа '${ep_name}' в группе '${group}' должна быть подклассом ${base_name}, получено ${got}",
+  "entry_point_conflict": "Точка входа '${ep_name}' в группе '${group}' конфликтует с уже зарегистрированной ${registered}",
+  "entry_point_load_failed": "Не удалось загрузить точку входа '${ep_name}' из группы '${group}': ${exc_name}: ${exc_message}"
+}

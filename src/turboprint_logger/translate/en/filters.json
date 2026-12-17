@@ -1,0 +1,4 @@
+{
+  "invalid_mode": "Invalid mode: ${mode}",
+  "invalid_sampling_rate": "Invalid sampling rate: ${rate}"
+}

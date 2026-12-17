@@ -1,0 +1,15 @@
+{
+  "stream_missing_method": "stream must provide a callable '${method}' method",
+  "buffer_size_not_integer": "buffer_size must be an integer",
+  "stream_close_failed": "Failed to close stream: ${exc}",
+  "stream_write_failed": "${exc_name}[${class_name}]: Failed to write to stream: ${exc}",
+  "separator_not_string": "separator must be a string",
+  "separator_empty": "separator must be a non-empty string",
+  "file_open_failed": "Could not open file ${path}: ${exc}",
+  "file_close_failed": "Could not close file ${path}: ${exc}",
+  "file_write_failed": "Could not write to file ${path}: ${exc}",
+  "file_closed": "File ${path} is closed",
+  "file_reopen_failed": "${exc_name}[${class_name}]: Re-open to ${path} failed: ${exc}",
+  "rotation_limit_required": "${class_name} requires at least one of max_bytes or max_lines",
+  "invalid_when": "Invalid when value: ${when}"
+}

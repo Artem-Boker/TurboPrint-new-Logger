@@ -30,9 +30,16 @@ class CallbackFormatter(Formatter):
                     return self._on_error(record, exc)
                 except Exception as inner:  # ruff: ignore[catch-exception-or-base-exception]
                     write_error(
-                        f"{type(inner).__name__}[{self.__class__.__name__}"
-                        f".on_error]: {inner}"
+                        "formatters.on_error_failed",
+                        exc_name=type(inner).__name__,
+                        class_name=self.__class__.__name__,
+                        exc=inner,
                     )
-            write_error(f"{type(exc).__name__}[{self.__class__.__name__}]: {exc}")
+            write_error(
+                "common.component_error",
+                exc_name=type(exc).__name__,
+                class_name=self.__class__.__name__,
+                exc=exc,
+            )
             return f"<formatter_error: {type(exc).__name__}: {exc}>"
         return result

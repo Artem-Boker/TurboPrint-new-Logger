@@ -1,0 +1,9 @@
+{
+  "reserved_name": "Reserved ${kind}: ${name}",
+  "invalid_name": "Invalid ${kind}: ${name}",
+  "container_name": "container name",
+  "logger_name": "logger name",
+  "level_name": "level name",
+  "context_key": "context key",
+  "flag_key": "flag key"
+}

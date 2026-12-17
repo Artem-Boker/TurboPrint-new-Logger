@@ -68,7 +68,7 @@ def watch(
     try:
         requirements = requires(_PACKAGE) or []
     except PackageNotFoundError:
-        write_error(f"Package {_PACKAGE} is not installed")
+        write_error("cli.package_not_installed", package_name=_PACKAGE)
         raise Exit(code=1) from None
 
     tree = Tree(f"[bold green]{_label(_PACKAGE)}[/bold green]")

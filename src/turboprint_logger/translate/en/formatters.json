@@ -1,0 +1,3 @@
+{
+  "on_error_failed": "${exc_name}[${class_name}.on_error]: ${exc}"
+}

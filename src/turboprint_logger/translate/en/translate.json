@@ -1,0 +1,7 @@
+{
+  "locale_not_supported": "Locale not supported",
+  "invalid_file_format": "Invalid file format",
+  "invalid_key_format": "Invalid key format",
+  "file_not_supported": "File not supported",
+  "key_not_found": "Key not found"
+}

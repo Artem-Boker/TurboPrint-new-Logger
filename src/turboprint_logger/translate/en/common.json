@@ -1,0 +1,6 @@
+{
+  "component_error": "${exc_name}[${class_name}]: ${exc}",
+  "library_not_installed": "${library} is not installed",
+  "must_be_positive": "${name} must be greater than 0",
+  "must_be_number": "${name} must be a number"
+}

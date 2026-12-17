@@ -69,8 +69,10 @@ class LoggerProcessing:
                     extracted = value.__log__()
                 except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                     write_error(
-                        f"Error calling "
-                        f"{value.__class__.__name__}.__log__ on {key!r}: {exc}"
+                        "processing.log_method_failed",
+                        class_name=value.__class__.__name__,
+                        key=repr(key),
+                        exc=exc,
                     )
                     continue
                 if isinstance(extracted, dict):
@@ -78,8 +80,10 @@ class LoggerProcessing:
                         merged[f"{key}.{sub_key}"] = sub_value
                 else:
                     write_error(
-                        f"{value.__class__.__name__}.__log__ must return dict, got "
-                        f"{type(extracted).__name__} for key {key!r}"
+                        "processing.log_method_not_dict",
+                        class_name=value.__class__.__name__,
+                        type_name=type(extracted).__name__,
+                        key=repr(key),
                     )
             elif is_dataclass(value):
                 merged[key] = value if isinstance(value, type) else asdict(value)
@@ -146,7 +150,9 @@ class LoggerProcessing:
                 result = processor.start(record)
             except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
-                    f"Error starting processor {processor.__class__.__name__}: {exc}"
+                    "processing.processor_start_failed",
+                    class_name=processor.__class__.__name__,
+                    exc=exc,
                 )
                 result = None
             if result:
@@ -161,7 +167,9 @@ class LoggerProcessing:
                 processor.end(record)
             except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
-                    f"Error ending processor {processor.__class__.__name__}: {exc}"
+                    "processing.processor_end_failed",
+                    class_name=processor.__class__.__name__,
+                    exc=exc,
                 )
 
     @staticmethod
@@ -171,7 +179,11 @@ class LoggerProcessing:
                 if not filter.filter(record):
                     return False
             except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
-                write_error(f"Error applying filter {filter.__class__.__name__}: {exc}")
+                write_error(
+                    "processing.filter_failed",
+                    class_name=filter.__class__.__name__,
+                    exc=exc,
+                )
         return True
 
     @staticmethod
@@ -181,5 +193,7 @@ class LoggerProcessing:
                 handler.handle(record)
             except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]
                 write_error(
-                    f"Error applying handler {handler.__class__.__name__}: {exc}"
+                    "processing.handler_failed",
+                    class_name=handler.__class__.__name__,
+                    exc=exc,
                 )

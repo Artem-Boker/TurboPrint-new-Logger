@@ -54,7 +54,7 @@ tests = [
 ]
 types = [
     "types-aiofiles>=25.1.0.20261107",
-    "types-colorama>=0.4.15.20260508",
+    "types-colorama>=0.4.15.20261216",
 ]
 
 [tool.ruff]

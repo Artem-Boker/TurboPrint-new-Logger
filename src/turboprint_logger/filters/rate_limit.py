@@ -6,6 +6,7 @@ from time import time
 from turboprint_logger.core.record import Record
 from turboprint_logger.exceptions.filters import InvalidRateLimitError
 from turboprint_logger.interfaces import Filter
+from turboprint_logger.translate import t
 from turboprint_logger.utils.record import get_string_record_field
 
 __all__ = ("RateLimitFilter",)
@@ -22,10 +23,10 @@ class RateLimitFilter(Filter):
         key: str | None = None,
     ) -> None:
         if rate <= 0:
-            msg = "rate must be greater than 0"
+            msg = t("common.must_be_positive", name="rate")
             raise InvalidRateLimitError(msg)
         if per <= 0:
-            msg = "per must be greater than 0"
+            msg = t("common.must_be_positive", name="per")
             raise InvalidRateLimitError(msg)
         self.rate = rate
         self.per = per

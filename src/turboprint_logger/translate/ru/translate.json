@@ -1,0 +1,7 @@
+{
+  "locale_not_supported": "Локаль не поддерживается",
+  "invalid_file_format": "Неверный формат файла",
+  "invalid_key_format": "Неверный формат ключа",
+  "file_not_supported": "Файл не поддерживается",
+  "key_not_found": "Ключ не найден"
+}

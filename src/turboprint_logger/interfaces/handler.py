@@ -7,6 +7,7 @@ from turboprint_logger.core.levels import Level, LevelType
 from turboprint_logger.core.record import Record
 from turboprint_logger.exceptions.interfaces import InterfaceMethodNotImplementedError
 from turboprint_logger.interfaces import Filter, Formatter
+from turboprint_logger.translate import t
 
 __all__ = ("Handler",)
 
@@ -33,12 +34,12 @@ class Handler(ABC):
 
     @abstractmethod
     def emit(self, record: Record) -> None:
-        msg = "Handler.emit must be implemented by subclasses"
+        msg = t("interfaces.not_implemented", method="Handler.emit")
         raise InterfaceMethodNotImplementedError(msg)
 
     @abstractmethod
     def close(self) -> None:
-        msg = "Handler.close must be implemented by subclasses"
+        msg = t("interfaces.not_implemented", method="Handler.close")
         raise InterfaceMethodNotImplementedError(msg)
 
     def __str__(self) -> str:

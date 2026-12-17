@@ -7,6 +7,7 @@ from typing import Literal, get_args
 from turboprint_logger.core.record import Record
 from turboprint_logger.exceptions.filters import InvalidFilterModeError
 from turboprint_logger.interfaces import Filter
+from turboprint_logger.translate import t
 
 __all__ = ("NameFilter",)
 
@@ -18,7 +19,7 @@ class NameFilter(Filter):
 
     def __init__(self, pattern: str, mode: _MODES, *, ignorecase: bool = True) -> None:
         if mode.lower() not in get_args(_MODES):
-            msg = f"Invalid mode: {mode.lower()}"
+            msg = t("filters.invalid_mode", mode=mode.lower())
             raise InvalidFilterModeError(msg)
 
         self.pattern = pattern.lower()

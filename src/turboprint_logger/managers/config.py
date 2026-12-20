@@ -30,14 +30,35 @@ if TYPE_CHECKING:
 __all__ = ("ConfigManager",)
 get_env = environ.get
 type _ParserFunc = Callable[[str], dict[str, Any]]
+type _ElementType = Literal["formatter", "filter", "handler", "processor"]
 _MAX_CONFIG_BYTES = 10 * 1024 * 1024  # 10 mb
 _ENV_PATTERN = re_compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::([^}]*))?\}")
 _EXACT_ENV_PATTERN = re_compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)(?::([^}]*))?\}$")
+_GETTERS: dict[str, Callable[[str], Any]] = {
+    "formatter": get_formatter,
+    "filter": get_filter,
+    "handler": get_handler,
+    "processor": get_processor,
+}
+_INTERFACES: dict[str, _ElementType] = {
+    "handlers": "handler",
+    "filters": "filter",
+    "processors": "processor",
+}
+_COLLECTIONS: dict[str, tuple[type, Callable[[Any], Any]]] = {
+    "context": (dict, lambda value: {str(k): v for k, v in value.items()}),
+    "tags": (list, lambda value: [str(tag) for tag in value]),
+    "flags": (dict, lambda value: {str(k): bool(v) for k, v in value.items()}),
+}
+_CLEARED_ON_REPLACE = (*_INTERFACES, *_COLLECTIONS)
 
 
 def _as_level(value: object) -> LevelType:
     if isinstance(value, LevelType):
         return value
+    if isinstance(value, bool):
+        msg = t("levels.unknown", value=repr(value))
+        raise ConfigSpecError(msg)
     if (isinstance(value, str) and (level := Level.get_by_name(value))) or (
         isinstance(value, int) and (level := Level.get_by_value(value))
     ):
@@ -47,12 +68,14 @@ def _as_level(value: object) -> LevelType:
 
 
 class _FileManager:
+    __slots__ = ()
+
     _container: Container
     _parsers: dict[str, _ParserFunc]
     _lock: Lock
 
     def parse_file(self, file_path: str | Path) -> dict[str, Any]:
-        path = Path(file_path).resolve()
+        path = Path(file_path).expanduser()
         if not path.is_file():
             msg = t("config.file_not_found", path=path)
             raise ConfigParserError(msg)
@@ -89,6 +112,9 @@ class _FileManager:
         except Exception as exc:
             msg = t("config.parse_failed", path=path, exc=exc)
             raise ConfigParserError(msg) from exc
+        if not isinstance(data, dict):
+            msg = t("config.root_not_dict")
+            raise ConfigSpecError(msg)
         return _Environ._interpolate_value(data)
 
     def load_file(
@@ -99,79 +125,163 @@ class _FileManager:
         return config
 
     def apply(self, config: dict[str, Any], *, merge: bool = False) -> None:
+        """Apply the config.
+
+        Everything is validated and built first and only then are loggers
+        changed, so an error in the config never leaves a logger half-applied.
+        """
         from turboprint_logger.core.logger import Logger  # ruff: ignore[import-outside-top-level]
 
+        if not isinstance(config, dict):
+            msg = t("config.root_not_dict")
+            raise ConfigSpecError(msg)
         loggers = config.get("loggers", {})
         if not isinstance(loggers, dict):
             msg = t("config.loggers_not_dict")
             raise ConfigSpecError(msg)
 
-        for logger_name, raw_config in loggers.items():
-            if not isinstance(logger_name, str):
-                msg = t(
-                    "config.logger_name_not_string",
-                    type_name=type(logger_name).__name__,
-                )
-                raise ConfigSpecError(msg)
-            if not isinstance(raw_config, dict):
-                msg = t("config.logger_config_not_dict", name=logger_name)
-                raise ConfigSpecError(msg)
+        plans: list[tuple[str, dict[str, Any]]] = []
+        built_handlers: list[Handler] = []
+        try:
+            for logger_name, raw_config in loggers.items():
+                self._check_logger_entry(logger_name, raw_config)
+                plans.append((logger_name, self._plan(raw_config, built_handlers)))
+        except BaseException:
+            self._close_all(built_handlers)
+            raise
 
+        for logger_name, plan in plans:
             logger = Logger.get_logger(logger_name, container=self._container)
-            self.apply_logger(logger, raw_config, merge=merge)
+            self._commit(logger, plan, merge=merge)
 
     def apply_logger(
         self, logger: Logger, config: dict[str, Any], *, merge: bool = False
     ) -> None:
-        defaults = self._container.defaults
-
-        if not merge:
-            logger.clear()
-
-        logger.level.set(_as_level(config.get("level", defaults.level.get())))
-        logger.formatter.set(_Builder.build_element("formatter", **config["formatter"]))
-        self._apply_interface(logger, config, "handlers")
-        self._apply_interface(logger, config, "filters")
-        self._apply_interface(logger, config, "processors")
-        logger.propagate = bool(config.get("propagate", defaults.propagate))
-        logger.status.logger.set(
-            bool(config.get("status", defaults.status.logger.get()))
-        )
-        if "context" in config and not isinstance(config["context"], dict):
-            msg = t("config.logger_element_config", key="context", type="dict")
-            raise ConfigSpecError(msg)
-        logger.context.update(**config.get("context", defaults.context.get()))
-        if "tags" in config and not isinstance(config["tags"], list):
-            msg = t("config.logger_element_config", key="tags", type="list")
-            raise ConfigSpecError(msg)
-        logger.tags.add(*config.get("tags", defaults.tags.get()))
-        if "flags" in config and not isinstance(config["flags"], dict):
-            msg = t("config.logger_element_config", key="flags", type="dict")
-            raise ConfigSpecError(msg)
-        logger.flags.update(**config.get("flags", defaults.flags.get()))
+        built_handlers: list[Handler] = []
+        try:
+            plan = self._plan(config, built_handlers)
+        except BaseException:
+            self._close_all(built_handlers)
+            raise
+        self._commit(logger, plan, merge=merge)
 
     @staticmethod
-    def _apply_interface(
-        logger: Logger,
-        config: dict[str, Any],
-        element: Literal["handlers", "filters", "processors"],
-    ) -> None:
-        if element in config and not isinstance(config[element], list):
-            msg = t("config.logger_key_type", key=element, type_name="list")
+    def _check_logger_entry(name: object, raw_config: object) -> None:
+        if not isinstance(name, str):
+            msg = t("config.logger_name_not_string", type_name=type(name).__name__)
             raise ConfigSpecError(msg)
-        for handler_config in config[element]:
-            if isinstance(handler_config, str):
-                handler_config = {"name": handler_config.strip()}  # ruff: ignore[redefined-for-or-with-target]
-            if not isinstance(handler_config, dict):
-                msg = t("config.logger_interface_config", key=element)
+        if not isinstance(raw_config, dict):
+            msg = t("config.logger_config_not_dict", name=name)
+            raise ConfigSpecError(msg)
+
+    @staticmethod
+    def _close_all(handlers: list[Handler]) -> None:
+        for handler in handlers:
+            with suppress(Exception):
+                handler.close()
+
+    @classmethod
+    def _plan(
+        cls, config: dict[str, Any], built_handlers: list[Handler]
+    ) -> dict[str, Any]:
+        """Validate and build values without touching the logger state.
+
+        Only keys present in the config get into the plan: an omitted key
+        changes nothing.
+        """
+        plan: dict[str, Any] = {}
+        cls._plan_scalars(config, plan)
+        cls._plan_interfaces(config, plan, built_handlers)
+        cls._plan_collections(config, plan)
+        return plan
+
+    @staticmethod
+    def _plan_scalars(config: dict[str, Any], plan: dict[str, Any]) -> None:
+        if "level" in config:
+            plan["level"] = _as_level(config["level"])
+        if "formatter" in config:
+            plan["formatter"] = _Builder.build_element("formatter", config["formatter"])
+        for key in ("propagate", "status"):
+            if key in config:
+                plan[key] = bool(config[key])
+
+    @staticmethod
+    def _plan_interfaces(
+        config: dict[str, Any], plan: dict[str, Any], built_handlers: list[Handler]
+    ) -> None:
+        for key, element_type in _INTERFACES.items():
+            if key not in config:
+                continue
+            if not isinstance(config[key], list):
+                msg = t("config.logger_key_type", key=key, type_name="list")
                 raise ConfigSpecError(msg)
-        getattr(logger, element).add(*[
-            _Builder.build_element(element[:-1], **handler_config)
-            for handler_config in config[element]
-        ])
+            elements: list[Any] = []
+            for item in config[key]:
+                element = _Builder.build_element(element_type, item)
+                if element_type == "handler":
+                    built_handlers.append(element)  # ty: ignore[invalid-argument-type]
+                elements.append(element)
+            plan[key] = elements
+
+    @staticmethod
+    def _plan_collections(config: dict[str, Any], plan: dict[str, Any]) -> None:
+        for key, (expected, convert) in _COLLECTIONS.items():
+            if key not in config:
+                continue
+            if not isinstance(config[key], expected):
+                msg = t("config.logger_element_config", key=key, type=expected.__name__)
+                raise ConfigSpecError(msg)
+            plan[key] = convert(config[key])
+
+    @classmethod
+    def _commit(cls, logger: Logger, plan: dict[str, Any], *, merge: bool) -> None:
+        if not merge:
+            for key in _CLEARED_ON_REPLACE:
+                if key in plan:
+                    getattr(logger, key).clear()
+        cls._commit_scalars(logger, plan)
+        for key in (*_INTERFACES, "tags"):
+            if plan.get(key):
+                getattr(logger, key).add(*plan[key])
+        for key in ("context", "flags"):
+            if plan.get(key):
+                getattr(logger, key).update(**plan[key])
+
+    @staticmethod
+    def _commit_scalars(logger: Logger, plan: dict[str, Any]) -> None:
+        if "level" in plan:
+            logger.level.set(plan["level"])
+        if "formatter" in plan:
+            logger.formatter.set(plan["formatter"])
+        if "propagate" in plan:
+            logger.propagate = plan["propagate"]
+        if "status" in plan:
+            logger.status.logger.set(plan["status"])
 
 
 class _Builder:
+    @staticmethod
+    def _split_spec(
+        element_type: _ElementType, spec: object
+    ) -> tuple[str, dict[str, Any]]:
+        """Spec is a name, `{name, kwargs}` or flat `{name, **kwargs}`."""
+        kind = element_type.capitalize()
+        if isinstance(spec, str):
+            spec = {"name": spec}
+        if not isinstance(spec, dict):
+            msg = t("config.invalid_spec", kind=element_type, spec=repr(spec))
+            raise ConfigSpecError(msg)
+        name = str(spec.get("name", "")).strip()
+        if not name:
+            msg = t("config.name_required", kind=kind)
+            raise ConfigSpecError(msg)
+        kwargs = spec.get("kwargs", {})
+        if not isinstance(kwargs, dict):
+            msg = t("config.kwargs_not_dict", kind=kind)
+            raise ConfigSpecError(msg)
+        flat = {k: v for k, v in spec.items() if k not in {"name", "kwargs"}}
+        return name, {**kwargs, **flat}  # a new dict: the source spec is never mutated
+
     @classmethod
     def _configure_kwargs(cls, kwargs: dict[str, Any]) -> dict[str, Any]:
         if "level" in kwargs:
@@ -185,13 +295,13 @@ class _Builder:
                 _as_level(item) for item in kwargs["allowed_levels"]
             ]
         if "formatter" in kwargs:
-            kwargs["formatter"] = cls.build_element(kwargs["formatter"], "formatter")
+            kwargs["formatter"] = cls.build_element("formatter", kwargs["formatter"])
         if "filters" in kwargs:
             if not isinstance(kwargs["filters"], list):
                 msg = t("config.handler_filters_not_list")
                 raise ConfigSpecError(msg)
             kwargs["filters"] = [
-                cls.build_element(filter_spec, "filter")
+                cls.build_element("filter", filter_spec)
                 for filter_spec in kwargs["filters"]
             ]
         return kwargs
@@ -199,70 +309,37 @@ class _Builder:
     @overload
     @classmethod
     def build_element(
-        cls,
-        element_type: Literal["formatter"],
-        name: str = "",
-        **kwargs,
+        cls, element_type: Literal["formatter"], spec: str | dict[str, Any]
     ) -> Formatter: ...
 
     @overload
     @classmethod
     def build_element(
-        cls,
-        element_type: Literal["filter"],
-        name: str = "",
-        **kwargs,
+        cls, element_type: Literal["filter"], spec: str | dict[str, Any]
     ) -> Filter: ...
 
     @overload
     @classmethod
     def build_element(
-        cls,
-        element_type: Literal["handler"],
-        name: str = "",
-        **kwargs,
+        cls, element_type: Literal["handler"], spec: str | dict[str, Any]
     ) -> Handler: ...
 
     @overload
     @classmethod
     def build_element(
-        cls,
-        element_type: Literal["processor"],
-        name: str = "",
-        **kwargs,
+        cls, element_type: Literal["processor"], spec: str | dict[str, Any]
     ) -> Processor: ...
 
     @classmethod
     def build_element(
-        cls,
-        element_type: Literal["formatter", "filter", "handler", "processor"],
-        name: str = "",
-        **kwargs,
+        cls, element_type: _ElementType, spec: str | dict[str, Any]
     ) -> Formatter | Filter | Handler | Processor:
-        if not name:
-            msg = t("config.name_required", kind=element_type.strip().capitalize())
-            raise ConfigSpecError(msg)
-        if not isinstance(kwargs, dict):
-            msg = t("config.kwargs_not_dict", kind=element_type.strip().capitalize())
-            raise ConfigSpecError(msg)
-
+        name, kwargs = cls._split_spec(element_type, spec)
         kwargs = cls._configure_kwargs(kwargs)
-
         try:
-            func = {
-                "formatter": get_formatter,
-                "filter": get_filter,
-                "handler": get_handler,
-                "processor": get_processor,
-            }[element_type.strip().lower()]
-            return func(name.strip())(**kwargs)
+            return _GETTERS[element_type](name)(**kwargs)
         except Exception as exc:
-            msg = t(
-                "config.build_failed",
-                kind=element_type.strip().lower(),
-                name=name.strip(),
-                exc=exc,
-            )
+            msg = t("config.build_failed", kind=element_type, name=name, exc=exc)
             raise ConfigSpecError(msg) from exc
 
 

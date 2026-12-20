@@ -29,11 +29,11 @@ dependencies = [
 [project.optional-dependencies]
 cli = [
     "rich>=15.0.0",
-    "typer>=0.29.4",
+    "typer>=0.29.5",
 ]
 
 [dependency-groups]
-builds = ["uv-build>=0.13.17"]
+builds = ["uv-build>=0.14.0"]
 dev = [
     "nox>=2026.10.20",
     "nox-uv>=0.8.2",

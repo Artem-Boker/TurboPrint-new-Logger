@@ -22,5 +22,7 @@
   "kwargs_not_dict": "${kind} 'kwargs' must be a dict",
   "build_failed": "Unable to build ${kind} '${name}': ${exc}",
   "handler_filters_not_list": "Handler key 'filters' must be a list",
-  "env_not_set": "Environment variable '${var_name}' is not set and no default was provided"
+  "env_not_set": "Environment variable '${var_name}' is not set and no default was provided",
+  "logger_interface_config": "Logger configuration with key '${key}' must be dict or str",
+  "logger_element_config": "Logger configuration with key '${key}' must be ${type}"
 }

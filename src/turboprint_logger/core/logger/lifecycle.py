@@ -22,6 +22,14 @@ class LoggerLifecycleMixin(LoggerState):
             with suppress(Exception):
                 handler.close()
 
+    def clear(self) -> None:
+        self._managers_state.handlers.clear()
+        self._managers_state.filters.clear()
+        self._managers_state.processors.clear()
+        self._managers_state.context.clear()
+        self._managers_state.tags.clear()
+        self._managers_state.flags.clear()
+
     def flush(self) -> None:
         for handler in self._managers_state.handlers.get():
             flush = getattr(handler, "flush", None)

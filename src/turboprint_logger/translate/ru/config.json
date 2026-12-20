@@ -22,5 +22,7 @@
   "kwargs_not_dict": "Поле 'kwargs' у ${kind} должно быть dict",
   "build_failed": "Не удалось создать ${kind} '${name}': ${exc}",
   "handler_filters_not_list": "Ключ обработчика 'filters' должен быть list",
-  "env_not_set": "Переменная окружения '${var_name}' не задана, и значение по умолчанию не указано"
+  "env_not_set": "Переменная окружения '${var_name}' не задана, и значение по умолчанию не указано",
+  "logger_interface_config": "Конфигурация логгера с ключом '${key}' должна быть dict или str",
+  "logger_element_config": "Конфигурация логгера с ключом '${key}' должна быть ${type}"
 }

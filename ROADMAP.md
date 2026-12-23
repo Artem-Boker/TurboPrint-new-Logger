@@ -2,4 +2,3 @@
 Межпроцессная блокировка ротации файлов (file locks)
 CLI `config`
 Cтруктурировать `exceptions`
-Переписать `ConfigManager`

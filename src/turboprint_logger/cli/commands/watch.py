@@ -18,11 +18,12 @@ app = Typer(help="дерево зависимостей")
 _PACKAGE = "TurboPrint-logger"
 _NAME = re.compile(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 _EXTRA = re.compile(r"""extra\s*==\s*['"]([^'"]+)['"]""")
+_RENAME = {"yaml": "pyyaml"}
 
 
 def _installed_version(name: str) -> str | None:
     try:
-        return version(name)
+        return version(_RENAME.get(name, name))
     except PackageNotFoundError:
         return None
 
@@ -60,7 +61,7 @@ def _add(node: Tree, name: str, depth: int, path: frozenset[str]) -> None:
 @app.callback(invoke_without_command=True)
 def watch(
     *,
-    depth: Annotated[int, Option(min=1, help="глубина дерева")] = 3,
+    depth: Annotated[int, Option(min=1, help="глубина дерева")] = 1,
     show_all: Annotated[
         bool, Option("--all", help="показать extras и необязательные пакеты")
     ] = False,

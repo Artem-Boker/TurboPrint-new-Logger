@@ -36,7 +36,7 @@ cli = [
 builds = ["uv-build>=0.14.0"]
 dev = [
     "nox>=2026.10.20",
-    "nox-uv>=0.8.2",
+    "nox-uv>=0.8.3",
     "pytest>=9.2.0",
 ]
 docs = ["sphinx==9.1.1"]
@@ -53,7 +53,7 @@ tests = [
     "pytest-timeout>=2.4.0",
 ]
 types = [
-    "types-aiofiles>=25.1.0.20261107",
+    "types-aiofiles>=25.1.0.20261220",
     "types-colorama>=0.4.15.20261216",
 ]
 

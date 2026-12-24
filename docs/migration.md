@@ -1,17 +1,17 @@
 # Переход со стандартного `logging`
 
-| `logging`          | TurboPrint                                   |
-| ------------------ | -------------------------------------------- |
-| `getLogger(name)`  | `get_logger(name)`                           |
-| `setLevel(...)`    | `log.level.set(Level.X)`                     |
-| `extra={...}`      | `context={...}`                              |
-| `exc_info=True`    | `exception_info=sys.exc_info()`              |
-| `addHandler(h)`    | `log.handlers.add(h)`                        |
-| `addFilter(f)`     | `log.filters.add(f)`                         |
-| `Formatter(fmt)`   | `SimpleFormatter(template)`                  |
-| `disabled = True`  | `log.status.logger.disable()`                |
-| `basicConfig`      | `Config`, контейнер или файл конфигурации    |
-| `BufferingHandler` | ближайший аналог — `BufferedStreamHandler`   |
+| `logging`          | TurboPrint                                 |
+| ------------------ | ------------------------------------------ |
+| `getLogger(name)`  | `get_logger(name)`                         |
+| `setLevel(...)`    | `log.level.set(Level.X)`                   |
+| `extra={...}`      | `context={...}`                            |
+| `exc_info=True`    | `exception_info=sys.exc_info()`            |
+| `addHandler(h)`    | `log.handlers.add(h)`                      |
+| `addFilter(f)`     | `log.filters.add(f)`                       |
+| `Formatter(fmt)`   | `SimpleFormatter(template)`                |
+| `disabled = True`  | `log.status.logger.disable()`              |
+| `basicConfig`      | `Config`, контейнер или файл конфигурации  |
+| `BufferingHandler` | ближайший аналог — `BufferedStreamHandler` |
 
 ## Отличия, о которых стоит помнить
 
@@ -25,4 +25,4 @@
 ## Между версиями
 
 В 0.3.1 `LevelRegistry` переименован в `LevelType`. Остальное — в
-[CHANGELOG](../CHANGELOG.md).
+[CHANGELOG](changelog.md).

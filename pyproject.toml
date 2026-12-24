@@ -39,7 +39,10 @@ dev = [
     "nox-uv>=0.8.3",
     "pytest>=9.2.0",
 ]
-docs = ["sphinx==9.1.1"]
+docs = [
+    "myst-parser>=5.2.1",
+    "sphinx==9.1.1",
+]
 formats = ["ruff>=0.17.8"]
 lints = ["ruff>=0.17.8", "ty>=1.5.0"]
 security = ["bandit>=1.9.4", "detect-secrets>=1.5.0", "pip-audit>=2.10.1"]

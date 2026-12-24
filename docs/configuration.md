@@ -13,8 +13,6 @@ loggers:
           level: INFO
           formatter:
             name: SimpleFormatter
-            kwargs:
-              template: "${level_name} ${logger_name}: ${message}"
       - name: RotatingFileHandler
         kwargs:
           file_path: logs/app.log
@@ -39,8 +37,6 @@ Path("logging.json").write_text(
 
 manager = ConfigManager()                 # или ConfigManager(container)
 manager.load_file("logging.json")
-manager.enable_auto_reload("logging.json", interval=1.0)
-manager.disable_auto_reload()
 ```
 
 ## Структура
@@ -59,11 +55,23 @@ manager.disable_auto_reload()
 
 `status` — одно булево значение (выключатель логгера). Имя компонента — имя класса.
 `kwargs` передаются в конструктор. У обработчика `level`, `formatter` и `filters`
-преобразуются из строк.
+преобразуются из строк. `min_level`, `max_level` и `allowed_levels` тоже.
+
+## Переменные окружения
+
+`load_file` и `parse_file` подставляют в строки `${NAME}` и `${NAME:значение}` (по
+умолчанию). Если переменной нет и значения по умолчанию нет — `ConfigSpecError`.
+Строка, целиком состоящая из одной подстановки, преобразуется в `bool`, `int` или
+`float`, если это возможно. `apply(dict)` ничего не подставляет.
+
+> Подстановка затрагивает и шаблоны форматтеров: `"${message}"` в файле считается
+> переменной окружения, а экранирования нет. Свой шаблон задавайте из кода или через
+> `apply(dict)`.
+
+## Что можно создать
 
 Из файла можно создать только то, чьи аргументы выражаются данными:
-`CallbackHandler`, `RoutedHandler` и другой `stream` так не задать. `LevelFilter`
-из файла сейчас [не настраивается](known-issues.md).
+`CallbackHandler`, `RoutedHandler` и другой `stream` так не задать.
 
 ## Применение
 
@@ -73,14 +81,10 @@ manager.disable_auto_reload()
 - Меняются только перечисленные ключи.
 - Заменённые обработчики **не закрываются** (в отличие от `Logger.configure`).
 - Размер файла — до 10 МБ, кодировка UTF-8.
-- Применение не атомарно: при ошибке часть настроек уже может быть изменена.
-
-## Автоперезагрузка
-
-Фоновый поток проверяет время изменения и размер файла каждые `interval` секунд и
-применяет его с `merge=False`. Ошибка выводится в `stderr`, попытка повторяется.
-`load_initial=False` пропускает первую загрузку. Состояние —
-`is_auto_reload_enabled()`.
+- Сначала проверяются и создаются все компоненты, затем меняются логгеры. Ошибка в
+  описании ничего не меняет; исключение — недопустимое имя логгера: предыдущие
+  логгеры к этому моменту уже изменены.
+- `apply_logger(logger, dict)` настраивает один переданный логгер.
 
 ## Расширение
 
@@ -90,6 +94,5 @@ import tomllib
 manager.register_parser("toml", tomllib.loads)
 ```
 
-`register_factory(kind, factory)` заменяет способ создания компонентов вида
-`formatter`, `filter`, `handler` или `processor`. Свои классы регистрируются через
+Расширение файла выбирает парсер. Свои классы компонентов регистрируются через
 [плагины](integrations.md#плагины).

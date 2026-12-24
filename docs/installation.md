@@ -1,6 +1,6 @@
 # Установка
 
-Нужен Python **3.14+**.
+Нужен Python **3.12+**.
 
 ```bash
 pip install TurboPrint-logger

@@ -4,7 +4,7 @@
 изолированные контейнеры, фильтры, процессоры, ротация файлов и конфигурация из
 JSON/YAML.
 
-- Версия **0.4.1**, Python **3.14+**, лицензия MIT
+- Версия **0.4.1**, Python **3.12+**, лицензия MIT
 - Зависимости: `colorama`, `emoji`, `markupsafe`
 - Репозиторий: <https://github.com/Artem-Boker/TurboPrint-logger>
 
